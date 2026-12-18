@@ -42,7 +42,10 @@ const profileItems = [[{
           <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-inverted">
             <UIcon name="i-lucide-hard-drive" class="size-4" />
           </span>
-          <span v-if="!collapsed" class="leading-tight">
+          <span
+            class="overflow-hidden leading-tight whitespace-nowrap transition-[max-width,opacity] duration-300 ease-out"
+            :class="collapsed ? 'max-w-0 opacity-0' : 'max-w-40 opacity-100'"
+          >
             <span class="block text-sm">AsetIT</span>
             <span class="block text-xs font-normal text-dimmed">Inventaris Hardware</span>
           </span>
@@ -58,6 +61,9 @@ const profileItems = [[{
     <UDashboardPanel :ui="{ root: 'm-2 min-h-0 flex-1 overflow-hidden rounded-2xl bg-default shadow-sm sm:m-3 sm:rounded-3xl', body: 'overflow-hidden p-0' }">
       <template #header>
         <UDashboardNavbar title="Aset IT Hardware">
+          <template #leading>
+            <UDashboardSidebarCollapse />
+          </template>
           <template #right>
             <UButton to="/#peringatan" color="neutral" variant="ghost" icon="i-lucide-bell" class="relative">
               <UBadge v-if="attention" color="error" size="sm" class="absolute -top-1 -right-1">{{ attention }}</UBadge>

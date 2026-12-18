@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MaintenanceJobController;
 use Illuminate\Support\Facades\Route;
@@ -14,3 +15,4 @@ Route::get('/assets/{asset}', [AssetController::class, 'show']);
 Route::put('/assets/{asset}', [AssetController::class, 'update']);
 Route::get('/loans', [LoanController::class, 'index']);
 Route::get('/maintenance-jobs', [MaintenanceJobController::class, 'index']);
+Route::put('/password', [PasswordController::class, 'update']);
