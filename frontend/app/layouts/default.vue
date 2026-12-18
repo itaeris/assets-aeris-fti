@@ -3,7 +3,6 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const route = useRoute()
 const { data: dashboard } = await useDashboardData()
-const { createAsset } = useInventory()
 
 const attention = computed(() => (dashboard.value?.warranties.length ?? 0) + (dashboard.value?.maintenance.length ?? 0))
 const switching = ref(false)
@@ -17,23 +16,27 @@ watch(() => route.path, () => {
   }, 450)
 })
 
-const items = computed<NavigationMenuItem[][]>(() => [[
+const items = computed<NavigationMenuItem[]>(() => [
   { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/' },
   { label: 'Data Aset', icon: 'i-lucide-package', to: '/data-aset' },
   { label: 'Peminjaman', icon: 'i-lucide-arrow-left-right', to: '/peminjaman' },
   { label: 'Maintenance', icon: 'i-lucide-wrench', to: '/maintenance' },
   { label: 'Laporan', icon: 'i-lucide-chart-column', to: '/laporan' }
-], [
-  { label: 'Pengaturan', icon: 'i-lucide-settings', to: '/pengaturan' }
-]].map(group => group.map(item => ({
+].map(item => ({
   ...item,
   active: item.to === '/' ? route.path === '/' : route.path === item.to || route.path.startsWith(`${item.to}/`)
-}))))
+})))
+
+const profileItems = [[{
+  label: 'Settings',
+  icon: 'i-lucide-settings',
+  to: '/pengaturan'
+}]]
 </script>
 
 <template>
-  <UDashboardGroup unit="px" storage-key="asetit">
-    <UDashboardSidebar collapsible resizable :default-size="260" :min-size="220" :max-size="320">
+  <UDashboardGroup unit="px" storage-key="asetit" class="shell-canvas h-svh overflow-hidden">
+    <UDashboardSidebar collapsible resizable :default-size="260" :min-size="220" :max-size="320" :ui="{ root: 'border-0 bg-transparent' }">
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex items-center gap-2 font-semibold">
           <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-inverted">
@@ -47,19 +50,12 @@ const items = computed<NavigationMenuItem[][]>(() => [[
       </template>
 
       <template #default="{ collapsed }">
-        <UNavigationMenu :collapsed="collapsed" :items="items[0]" orientation="vertical" :ui="{ list: 'isolate flex min-w-0 flex-col gap-1.5' }" />
-        <UNavigationMenu :collapsed="collapsed" :items="items[1]" orientation="vertical" class="mt-auto" :ui="{ list: 'isolate flex min-w-0 flex-col gap-1.5' }" />
+        <UNavigationMenu :collapsed="collapsed" :items="items" orientation="vertical" :ui="{ list: 'isolate flex min-w-0 flex-col gap-1.5' }" />
       </template>
 
-      <template #footer="{ collapsed }">
-        <div v-if="!collapsed" class="w-full rounded-lg bg-elevated p-3 text-xs text-dimmed">
-          Data tersimpan di MySQL. Ringkasan dashboard di-cache di Redis.
-        </div>
-        <UIcon v-else name="i-lucide-database" class="mx-auto size-4 text-dimmed" />
-      </template>
     </UDashboardSidebar>
 
-    <UDashboardPanel :ui="{ body: 'overflow-hidden p-0' }">
+    <UDashboardPanel :ui="{ root: 'm-2 min-h-0 flex-1 overflow-hidden rounded-2xl bg-default shadow-sm sm:m-3 sm:rounded-3xl', body: 'overflow-hidden p-0' }">
       <template #header>
         <UDashboardNavbar title="Aset IT Hardware">
           <template #right>
@@ -67,14 +63,16 @@ const items = computed<NavigationMenuItem[][]>(() => [[
               <UBadge v-if="attention" color="error" size="sm" class="absolute -top-1 -right-1">{{ attention }}</UBadge>
             </UButton>
             <UColorModeButton />
-            <UButton icon="i-lucide-plus" label="Tambah Aset" class="hidden sm:inline-flex" @click="createAsset" />
-            <div class="hidden items-center gap-2 lg:flex">
-              <UAvatar text="AP" size="sm" />
-              <div class="text-xs leading-tight">
-                <div class="font-medium">Andi Pratama</div>
-                <div class="text-dimmed">IT Asset Admin</div>
-              </div>
-            </div>
+            <UDropdownMenu :items="profileItems">
+              <button type="button" class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-elevated">
+                <UAvatar text="AP" size="sm" />
+                <span class="hidden text-left text-xs leading-tight lg:block">
+                  <span class="block font-medium">Andi Pratama</span>
+                  <span class="block text-dimmed">IT Asset Admin</span>
+                </span>
+                <UIcon name="i-lucide-chevron-down" class="hidden size-4 text-dimmed lg:block" />
+              </button>
+            </UDropdownMenu>
           </template>
         </UDashboardNavbar>
       </template>

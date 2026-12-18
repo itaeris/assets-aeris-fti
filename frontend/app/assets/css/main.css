@@ -5,6 +5,14 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
+.shell-canvas {
+  background: #e7eaee;
+}
+
+.dark .shell-canvas {
+  background: #0e0e0e;
+}
+
 @layer theme {
   .dark {
     --ui-bg: #121212;

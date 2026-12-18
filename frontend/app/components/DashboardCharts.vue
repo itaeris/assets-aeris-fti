@@ -101,7 +101,7 @@ async function render() {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 18 } },
         tooltip: {
           ...tooltip,
           callbacks: {
