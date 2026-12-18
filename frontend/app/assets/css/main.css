@@ -21,3 +21,79 @@
     --ui-text-dimmed: #808080;
   }
 }
+
+/* Matte tags: muted fill and ink, not the saturated theme colors. */
+:root {
+  --tag-primary-bg: #d5dee6;
+  --tag-primary-fg: #243442;
+  --tag-primary-ring: #b7c5d1;
+  --tag-success-bg: #d5e4da;
+  --tag-success-fg: #24382c;
+  --tag-success-ring: #b7cfc0;
+  --tag-warning-bg: #eadfcd;
+  --tag-warning-fg: #4a3b24;
+  --tag-warning-ring: #d4c4a8;
+  --tag-error-bg: #edd9d5;
+  --tag-error-fg: #4e2e2a;
+  --tag-error-ring: #d8b8b2;
+  --tag-info-bg: #d8dde3;
+  --tag-info-fg: #2a333c;
+  --tag-info-ring: #bcc4cc;
+  --tag-solid-error-bg: #6e4540;
+  --tag-solid-error-fg: #f8f3f2;
+}
+
+.dark {
+  --tag-primary-bg: #33414c;
+  --tag-primary-fg: #e4ebf0;
+  --tag-primary-ring: #4a5c6a;
+  --tag-success-bg: #31443a;
+  --tag-success-fg: #e3eee6;
+  --tag-success-ring: #476356;
+  --tag-warning-bg: #433828;
+  --tag-warning-fg: #f3eadc;
+  --tag-warning-ring: #5c4d38;
+  --tag-error-bg: #432f2d;
+  --tag-error-fg: #f3e4e1;
+  --tag-error-ring: #5e4441;
+  --tag-info-bg: #353d46;
+  --tag-info-fg: #e4e9ee;
+  --tag-info-ring: #4c5762;
+  --tag-solid-error-bg: #8a5852;
+  --tag-solid-error-fg: #f8f3f2;
+}
+
+.bg-primary\/10.text-primary {
+  background-color: var(--tag-primary-bg) !important;
+  color: var(--tag-primary-fg) !important;
+  --tw-ring-color: var(--tag-primary-ring) !important;
+}
+
+.bg-success\/10.text-success {
+  background-color: var(--tag-success-bg) !important;
+  color: var(--tag-success-fg) !important;
+  --tw-ring-color: var(--tag-success-ring) !important;
+}
+
+.bg-warning\/10.text-warning {
+  background-color: var(--tag-warning-bg) !important;
+  color: var(--tag-warning-fg) !important;
+  --tw-ring-color: var(--tag-warning-ring) !important;
+}
+
+.bg-error\/10.text-error {
+  background-color: var(--tag-error-bg) !important;
+  color: var(--tag-error-fg) !important;
+  --tw-ring-color: var(--tag-error-ring) !important;
+}
+
+.bg-info\/10.text-info {
+  background-color: var(--tag-info-bg) !important;
+  color: var(--tag-info-fg) !important;
+  --tw-ring-color: var(--tag-info-ring) !important;
+}
+
+span.bg-error.text-inverted {
+  background-color: var(--tag-solid-error-bg) !important;
+  color: var(--tag-solid-error-fg) !important;
+}
