@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Asset;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Asset */
+class AssetResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $ownedDays = max(0, -1 * ($this->signedDays($this->purchase_date) ?? 0));
+        $bookValue = (int) round($this->price * max(0.1, 1 - ($ownedDays / (4 * 365))));
+
+        return [
+            'id' => $this->id,
+            'code' => $this->code,
+            'name' => $this->name,
+            'category' => $this->category,
+            'brand' => $this->brand,
+            'serial' => $this->serial,
+            'status' => $this->status,
+            'condition' => $this->condition,
+            'department' => $this->department,
+            'assigned_to' => $this->assigned_to,
+            'location' => $this->location,
+            'purchase_date' => $this->purchase_date?->toDateString(),
+            'price' => $this->price,
+            'warranty_end' => $this->warranty_end?->toDateString(),
+            'last_maintenance' => $this->last_maintenance?->toDateString(),
+            'warranty_days' => $this->signedDays($this->warranty_end),
+            'next_maintenance' => $this->nextMaintenance()?->toDateString(),
+            'maintenance_days' => $this->signedDays($this->nextMaintenance()),
+            'book_value' => $bookValue,
+            'age_days' => $ownedDays,
+            'activities' => $this->whenLoaded('activities', fn () => $this->activities->map(fn ($activity) => [
+                'type' => $activity->type,
+                'text' => $activity->text,
+                'occurred_on' => $activity->occurred_on?->toDateString(),
+            ])->values()),
+        ];
+    }
+}

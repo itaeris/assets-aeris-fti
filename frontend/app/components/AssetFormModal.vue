@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import type { Meta } from '~/types/inventory'
+
+const config = useRuntimeConfig()
+const toast = useToast()
+const { formOpen, editing, bump } = useInventory()
+const { data: meta } = useMetaData()
+
+const error = ref('')
+const saving = ref(false)
+const today = new Date().toISOString().slice(0, 10)
+
+function blank() {
+  const end = new Date()
+  end.setFullYear(end.getFullYear() + 3)
+  return {
+    name: '',
+    category: 'Laptop',
+    brand: '',
+    serial: '',
+    price: 0,
+    status: 'Tersedia',
+    condition: 'Baik',
+    department: 'IT',
+    assigned_to: '',
+    location: 'Gudang IT',
+    purchase_date: today,
+    warranty_end: end.toISOString().slice(0, 10)
+  }
+}
+
+const form = reactive(blank())
+
+watch(formOpen, (open) => {
+  error.value = ''
+  const asset = editing.value
+  if (!open) return
+  Object.assign(form, asset
+    ? {
+        name: asset.name,
+        category: asset.category,
+        brand: asset.brand,
+        serial: asset.serial,
+        price: asset.price,
+        status: asset.status,
+        condition: asset.condition,
+        department: asset.department,
+        assigned_to: asset.assigned_to ?? '',
+        location: asset.location,
+        purchase_date: asset.purchase_date,
+        warranty_end: asset.warranty_end ?? ''
+      }
+    : blank())
+})
+
+const lists = computed(() => meta.value as Meta | null)
+
+async function submit() {
+  saving.value = true
+  error.value = ''
+  try {
+    const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null }
+    const id = editing.value?.id
+    await $fetch(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
+      method: id ? 'PUT' : 'POST',
+      body
+    })
+    toast.add({ title: id ? 'Aset diperbarui' : 'Aset berhasil ditambahkan', color: 'success' })
+    formOpen.value = false
+    bump()
+  } catch (err: unknown) {
+    const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
+    error.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : 'Gagal menyimpan aset'
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <UModal v-model:open="formOpen" :title="editing ? `Edit Aset ${editing.code}` : 'Tambah Aset'" :description="editing ? editing.name : 'Isi data perangkat keras baru'">
+    <template #body>
+      <form id="asset-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="submit">
+        <UFormField label="Nama / Model" required class="sm:col-span-2">
+          <UInput v-model="form.name" class="w-full" placeholder="cth. Dell Latitude 5440" />
+        </UFormField>
+        <UFormField label="Kategori" required>
+          <USelect v-model="form.category" :items="lists?.categories ?? []" class="w-full" />
+        </UFormField>
+        <UFormField label="Merek" required>
+          <UInput v-model="form.brand" class="w-full" />
+        </UFormField>
+        <UFormField label="Serial Number" required>
+          <UInput v-model="form.serial" class="w-full font-mono" />
+        </UFormField>
+        <UFormField label="Harga Beli (Rp)" required>
+          <UInput v-model.number="form.price" type="number" min="0" step="1000" class="w-full" />
+        </UFormField>
+        <UFormField label="Status">
+          <USelect v-model="form.status" :items="lists?.statuses ?? []" class="w-full" />
+        </UFormField>
+        <UFormField label="Kondisi">
+          <USelect v-model="form.condition" :items="lists?.conditions ?? []" class="w-full" />
+        </UFormField>
+        <UFormField label="Departemen">
+          <USelect v-model="form.department" :items="lists?.departments ?? []" class="w-full" />
+        </UFormField>
+        <UFormField label="Pengguna">
+          <UInput v-model="form.assigned_to" class="w-full" placeholder="Kosongkan jika belum di-assign" />
+        </UFormField>
+        <UFormField label="Lokasi" class="sm:col-span-2">
+          <UInput v-model="form.location" class="w-full" placeholder="cth. Lt. 3 - Finance" />
+        </UFormField>
+        <UFormField label="Tanggal Beli" required>
+          <UInput v-model="form.purchase_date" type="date" class="w-full" />
+        </UFormField>
+        <UFormField label="Garansi Berakhir">
+          <UInput v-model="form.warranty_end" type="date" class="w-full" />
+        </UFormField>
+        <p v-if="error" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ error }}</p>
+      </form>
+    </template>
+    <template #footer>
+      <div class="flex w-full justify-end gap-2">
+        <UButton color="neutral" variant="outline" label="Batal" @click="formOpen = false" />
+        <UButton type="submit" form="asset-form" :loading="saving" :label="editing ? 'Simpan Perubahan' : 'Simpan Aset'" />
+      </div>
+    </template>
+  </UModal>
+</template>

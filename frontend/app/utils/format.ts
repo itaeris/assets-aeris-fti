@@ -1,0 +1,93 @@
+export const rupiah = new Intl.NumberFormat('id-ID', {
+  style: 'currency',
+  currency: 'IDR',
+  maximumFractionDigits: 0
+})
+
+export function categorySlug(category: string) {
+  return category
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+}
+
+export function assetPath(asset: { id: number, category: string }) {
+  return `/asets/${categorySlug(asset.category)}/${asset.id}`
+}
+
+export function rupiahShort(value: number) {
+  if (value >= 1e9) return `Rp ${(value / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
+  if (value >= 1e6) return `Rp ${(value / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
+  return rupiah.format(value)
+}
+
+export function formatDate(iso: string | null | undefined) {
+  if (!iso) return '-'
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  })
+}
+
+export function relativeDay(iso: string) {
+  const target = new Date(`${iso}T00:00:00`)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const days = Math.round((today.getTime() - target.getTime()) / 86400000)
+  if (days <= 0) return 'Hari ini'
+  if (days === 1) return 'Kemarin'
+  if (days < 30) return `${days} hari lalu`
+  if (days < 365) return `${Math.floor(days / 30)} bln lalu`
+  return `${Math.floor(days / 365)} thn lalu`
+}
+
+export function ageLabel(days: number) {
+  const months = Math.floor(days / 30.44)
+  if (months < 1) return `${days} hari`
+  const years = Math.floor(months / 12)
+  return `${years ? `${years} thn ` : ''}${months % 12} bln`
+}
+
+export const categoryIcon: Record<string, string> = {
+  Laptop: 'i-lucide-laptop',
+  'PC Desktop': 'i-lucide-cpu',
+  Monitor: 'i-lucide-monitor',
+  Printer: 'i-lucide-printer',
+  Server: 'i-lucide-server',
+  Network: 'i-lucide-network',
+  Proyektor: 'i-lucide-projector',
+  Peripheral: 'i-lucide-mouse'
+}
+
+export const categoryColor: Record<string, string> = {
+  Laptop: '#3b82f6',
+  'PC Desktop': '#6366f1',
+  Monitor: '#06b6d4',
+  Printer: '#f59e0b',
+  Server: '#ef4444',
+  Network: '#10b981',
+  Proyektor: '#ec4899',
+  Peripheral: '#8b5cf6'
+}
+
+export const statusColor: Record<string, 'success' | 'primary' | 'warning' | 'error' | 'neutral'> = {
+  Tersedia: 'success',
+  Dipakai: 'primary',
+  Perbaikan: 'warning',
+  Rusak: 'error',
+  Dihapus: 'neutral'
+}
+
+export const activityIcon: Record<string, string> = {
+  new: 'i-lucide-package-plus',
+  assign: 'i-lucide-user-check',
+  return: 'i-lucide-undo-2',
+  maintenance: 'i-lucide-wrench',
+  repair: 'i-lucide-hammer',
+  broken: 'i-lucide-octagon-alert',
+  dispose: 'i-lucide-trash-2',
+  edit: 'i-lucide-pencil'
+}

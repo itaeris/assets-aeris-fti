@@ -1,0 +1,324 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Asset;
+use App\Support\AssetCatalog;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+class InventoryService
+{
+    private const DASHBOARD_KEY = 'dashboard.summary';
+
+    private const META_KEY = 'assets.meta';
+
+    public function flush(): void
+    {
+        Cache::forget(self::DASHBOARD_KEY);
+        Cache::forget(self::META_KEY);
+    }
+
+    public function dashboard(): array
+    {
+        return Cache::remember(self::DASHBOARD_KEY, now()->addMinutes(10), fn () => $this->buildDashboard());
+    }
+
+    public function meta(): array
+    {
+        return Cache::remember(self::META_KEY, now()->addMinutes(10), function () {
+            return [
+                'categories' => AssetCatalog::CATEGORIES,
+                'statuses' => AssetCatalog::STATUSES,
+                'conditions' => AssetCatalog::CONDITIONS,
+                'departments' => AssetCatalog::DEPARTMENTS,
+                'locations' => Asset::query()->distinct()->orderBy('location')->pluck('location')->all(),
+            ];
+        });
+    }
+
+    public function query(array $filters): Builder
+    {
+        $query = Asset::query();
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $query->where(function (Builder $query) use ($search) {
+                foreach (['code', 'name', 'serial', 'brand', 'assigned_to', 'location', 'department', 'category'] as $column) {
+                    $query->orWhere($column, 'like', '%'.$search.'%');
+                }
+            });
+        }
+
+        foreach (['category', 'status', 'location', 'department'] as $column) {
+            $value = $filters[$column] ?? null;
+            if (is_string($value) && $value !== '') {
+                $query->where($column, $value);
+            }
+        }
+
+        $sort = in_array($filters['sort'] ?? '', AssetCatalog::SORTS, true) ? $filters['sort'] : 'code';
+        $direction = ($filters['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+
+        return $query->orderBy($sort, $direction);
+    }
+
+    public function paginate(array $filters): LengthAwarePaginator
+    {
+        $perPage = (int) ($filters['per_page'] ?? 10);
+        $perPage = max(5, min($perPage, 100));
+
+        return $this->query($filters)->paginate($perPage)->withQueryString();
+    }
+
+    public function create(array $data): Asset
+    {
+        return DB::transaction(function () use ($data) {
+            $asset = Asset::query()->create([
+                ...$this->attributes($data),
+                'code' => $this->nextCode(),
+                'last_maintenance' => $data['purchase_date'],
+            ]);
+
+            $this->record($asset, 'new', 'Aset baru ditambahkan ke inventaris');
+            if ($asset->assigned_to) {
+                $this->record($asset, 'assign', "Diserahkan ke {$asset->assigned_to} ({$asset->department})");
+            }
+
+            $this->flush();
+
+            return $asset->load('activities');
+        });
+    }
+
+    public function update(Asset $asset, array $data): Asset
+    {
+        return DB::transaction(function () use ($asset, $data) {
+            $previousStatus = $asset->status;
+            $previousAssignee = $asset->assigned_to;
+
+            $asset->update($this->attributes($data));
+
+            if ($previousStatus !== $asset->status) {
+                $type = match ($asset->status) {
+                    'Perbaikan' => 'repair',
+                    'Rusak' => 'broken',
+                    'Dihapus' => 'dispose',
+                    default => 'edit',
+                };
+                $this->record($asset, $type, "Status diubah: {$previousStatus} → {$asset->status}");
+            }
+
+            if ($previousAssignee !== $asset->assigned_to) {
+                if ($asset->assigned_to) {
+                    $this->record($asset, 'assign', "Diserahkan ke {$asset->assigned_to} ({$asset->department})");
+                } else {
+                    $who = $previousAssignee ?: 'pengguna sebelumnya';
+                    $this->record($asset, 'return', "Dikembalikan oleh {$who} ke {$asset->location}");
+                }
+            }
+
+            if ($previousStatus === $asset->status && $previousAssignee === $asset->assigned_to) {
+                $this->record($asset, 'edit', 'Data aset diperbarui');
+            }
+
+            $this->flush();
+
+            return $asset->load('activities');
+        });
+    }
+
+    private function attributes(array $data): array
+    {
+        return [
+            'name' => $data['name'],
+            'category' => $data['category'],
+            'brand' => $data['brand'],
+            'serial' => $data['serial'],
+            'status' => $data['status'] ?? 'Tersedia',
+            'condition' => $data['condition'] ?? 'Baik',
+            'department' => $data['department'] ?? 'IT',
+            'assigned_to' => filled($data['assigned_to'] ?? null) ? $data['assigned_to'] : null,
+            'location' => filled($data['location'] ?? null) ? $data['location'] : 'Gudang IT',
+            'purchase_date' => $data['purchase_date'],
+            'price' => (int) $data['price'],
+            'warranty_end' => filled($data['warranty_end'] ?? null) ? $data['warranty_end'] : null,
+        ];
+    }
+
+    private function nextCode(): string
+    {
+        $last = Asset::query()->lockForUpdate()->orderByDesc('id')->value('code');
+        $number = $last ? ((int) substr($last, 4)) + 1 : 1;
+
+        return sprintf('AST-%04d', $number);
+    }
+
+    private function record(Asset $asset, string $type, string $text): void
+    {
+        $asset->activities()->create([
+            'type' => $type,
+            'text' => $text,
+            'occurred_on' => today()->toDateString(),
+        ]);
+    }
+
+    private function buildDashboard(): array
+    {
+        $active = Asset::query()->where('status', '!=', 'Dihapus');
+        $total = (clone $active)->count();
+        $value = (int) (clone $active)->sum('price');
+        $inUse = (clone $active)->where('status', 'Dipakai')->count();
+        $available = (clone $active)->where('status', 'Tersedia')->count();
+        $repair = (clone $active)->where('status', 'Perbaikan')->count();
+        $broken = (clone $active)->where('status', 'Rusak')->count();
+        $recent = (clone $active)->where('purchase_date', '>=', today()->subDays(90))->count();
+
+        $counts = Asset::query()->selectRaw('category, count(*) as total')->where('status', '!=', 'Dihapus')->groupBy('category')->pluck('total', 'category');
+        $deptCounts = Asset::query()
+            ->selectRaw('department, count(*) as total')
+            ->where('status', 'Dipakai')
+            ->groupBy('department')
+            ->pluck('total', 'department');
+        $statusCounts = Asset::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'kpis' => [
+                'total' => $total,
+                'value' => $value,
+                'average' => $total ? (int) round($value / $total) : 0,
+                'in_use' => $inUse,
+                'available' => $available,
+                'repair' => $repair,
+                'broken' => $broken,
+                'attention' => $repair + $broken,
+                'recent' => $recent,
+                'disposed' => Asset::query()->where('status', 'Dihapus')->count(),
+                'utilization' => $total ? (int) round($inUse / $total * 100) : 0,
+            ],
+            'trend' => $this->trend(),
+            'categories' => collect(AssetCatalog::CATEGORIES)->map(fn ($name) => [
+                'name' => $name,
+                'count' => (int) ($counts[$name] ?? 0),
+            ])->all(),
+            'departments' => collect(AssetCatalog::DEPARTMENTS)
+                ->map(fn ($name) => ['name' => $name, 'count' => (int) ($deptCounts[$name] ?? 0)])
+                ->filter(fn ($row) => $row['count'] > 0)
+                ->sortByDesc('count')
+                ->values()
+                ->all(),
+            'statuses' => collect(AssetCatalog::STATUSES)->map(fn ($name) => [
+                'name' => $name,
+                'count' => (int) ($statusCounts[$name] ?? 0),
+            ])->all(),
+            'warranties' => $this->warranties(),
+            'maintenance' => $this->maintenance(),
+            'activities' => $this->activities(),
+        ];
+    }
+
+    private function trend(): array
+    {
+        $start = today()->startOfMonth()->subMonths(11);
+        $rows = Asset::query()
+            ->where('purchase_date', '>=', $start->toDateString())
+            ->selectRaw('DATE_FORMAT(purchase_date, "%Y-%m") as ym, COUNT(*) as units, COALESCE(SUM(price), 0) as value')
+            ->groupByRaw('DATE_FORMAT(purchase_date, "%Y-%m")')
+            ->get()
+            ->keyBy('ym');
+
+        $points = [];
+        for ($i = 0; $i < 12; $i++) {
+            $month = $start->copy()->addMonths($i);
+            $key = $month->format('Y-m');
+            $row = $rows->get($key);
+            $points[] = [
+                'month' => $key,
+                'units' => (int) ($row->units ?? 0),
+                'value' => (int) ($row->value ?? 0),
+            ];
+        }
+
+        return $points;
+    }
+
+    private function warranties(): array
+    {
+        return Asset::query()
+            ->where('status', '!=', 'Dihapus')
+            ->whereBetween('warranty_end', [today()->toDateString(), today()->addDays(90)->toDateString()])
+            ->orderBy('warranty_end')
+            ->limit(30)
+            ->get()
+            ->map(fn (Asset $asset) => [
+                'id' => $asset->id,
+                'code' => $asset->code,
+                'name' => $asset->name,
+                'category' => $asset->category,
+                'warranty_end' => $asset->warranty_end?->toDateString(),
+                'days' => $asset->signedDays($asset->warranty_end),
+            ])
+            ->all();
+    }
+
+    private function maintenance(): array
+    {
+        return Asset::query()
+            ->whereNotIn('status', ['Rusak', 'Dihapus'])
+            ->whereNotNull('last_maintenance')
+            ->whereRaw('DATE_ADD(last_maintenance, INTERVAL IF(category IN ("Server", "Network"), 90, 180) DAY) < ?', [today()->toDateString()])
+            ->orderBy('last_maintenance')
+            ->limit(30)
+            ->get()
+            ->map(function (Asset $asset) {
+                $next = $asset->nextMaintenance();
+
+                return [
+                    'id' => $asset->id,
+                    'code' => $asset->code,
+                    'name' => $asset->name,
+                    'category' => $asset->category,
+                    'location' => $asset->location,
+                    'last_maintenance' => $asset->last_maintenance?->toDateString(),
+                    'next_maintenance' => $next?->toDateString(),
+                    'days_late' => $next ? abs($asset->signedDays($next)) : 0,
+                ];
+            })
+            ->all();
+    }
+
+    private function activities(): array
+    {
+        return DB::table('asset_activities')
+            ->join('assets', 'assets.id', '=', 'asset_activities.asset_id')
+            ->where('asset_activities.occurred_on', '<=', today()->toDateString())
+            ->orderByDesc('asset_activities.occurred_on')
+            ->orderByDesc('asset_activities.id')
+            ->limit(10)
+            ->get([
+                'asset_activities.type',
+                'asset_activities.text',
+                'asset_activities.occurred_on',
+                'assets.id',
+                'assets.code',
+                'assets.name',
+                'assets.category',
+            ])
+            ->map(fn ($row) => [
+                'type' => $row->type,
+                'text' => $row->text,
+                'occurred_on' => Carbon::parse($row->occurred_on)->toDateString(),
+                'asset' => [
+                    'id' => $row->id,
+                    'code' => $row->code,
+                    'name' => $row->name,
+                    'category' => $row->category,
+                ],
+            ])
+            ->all();
+    }
+}
