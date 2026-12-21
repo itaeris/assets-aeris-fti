@@ -4,6 +4,17 @@ export const rupiah = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0
 })
 
+export const dollar = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+})
+
+export function formatMoney(amount: number, currency: string | null | undefined) {
+  return currency === 'USD' ? dollar.format(amount) : rupiah.format(amount)
+}
+
 export function categorySlug(category: string) {
   return category
     .normalize('NFD')
@@ -25,7 +36,9 @@ export function rupiahShort(value: number) {
 
 export function formatDate(iso: string | null | undefined) {
   if (!iso) return '-'
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', {
+  const date = iso.includes('T') ? new Date(iso) : new Date(`${iso}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return '-'
+  return date.toLocaleDateString('id-ID', {
     day: '2-digit',
     month: 'short',
     year: 'numeric'

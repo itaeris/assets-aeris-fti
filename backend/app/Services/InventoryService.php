@@ -53,7 +53,7 @@ class InventoryService
             });
         }
 
-        foreach (['category', 'status', 'location', 'department'] as $column) {
+        foreach (['category', 'status', 'location', 'department', 'placement'] as $column) {
             $value = $filters[$column] ?? null;
             if (is_string($value) && $value !== '') {
                 $query->where($column, $value);
@@ -77,9 +77,16 @@ class InventoryService
     public function create(array $data): Asset
     {
         return DB::transaction(function () use ($data) {
+            $code = $this->nextCode();
+            $assigned = filled($data['assigned_to'] ?? null);
+
             $asset = Asset::query()->create([
                 ...$this->attributes($data),
-                'code' => $this->nextCode(),
+                'code' => $code,
+                'barcode' => $data['barcode'] ?? $code,
+                'specs' => $data['specs'] ?? null,
+                'placement' => $assigned ? 'assigned' : 'stock',
+                'status' => $data['status'] ?? ($assigned ? 'Dipakai' : 'Tersedia'),
                 'last_maintenance' => $data['purchase_date'],
             ]);
 
@@ -100,7 +107,18 @@ class InventoryService
             $previousStatus = $asset->status;
             $previousAssignee = $asset->assigned_to;
 
-            $asset->update($this->attributes($data));
+            $attributes = $this->attributes($data);
+            if (filled($data['barcode'] ?? null)) {
+                $attributes['barcode'] = $data['barcode'];
+            }
+            if (filled($data['specs'] ?? null) || array_key_exists('specs', $data)) {
+                $attributes['specs'] = $data['specs'] ?? null;
+            }
+            if (in_array($asset->placement, ['stock', 'assigned'], true)) {
+                $attributes['placement'] = filled($data['assigned_to'] ?? null) ? 'assigned' : 'stock';
+            }
+
+            $asset->update($attributes);
 
             if ($previousStatus !== $asset->status) {
                 $type = match ($asset->status) {
@@ -133,15 +151,18 @@ class InventoryService
 
     private function attributes(array $data): array
     {
+        $assigned = filled($data['assigned_to'] ?? null);
+
         return [
             'name' => $data['name'],
             'category' => $data['category'],
             'brand' => $data['brand'],
+            'specs' => $data['specs'] ?? null,
             'serial' => $data['serial'],
-            'status' => $data['status'] ?? 'Tersedia',
+            'status' => $data['status'] ?? ($assigned ? 'Dipakai' : 'Tersedia'),
             'condition' => $data['condition'] ?? 'Baik',
             'department' => $data['department'] ?? 'IT',
-            'assigned_to' => filled($data['assigned_to'] ?? null) ? $data['assigned_to'] : null,
+            'assigned_to' => $assigned ? $data['assigned_to'] : null,
             'location' => filled($data['location'] ?? null) ? $data['location'] : 'Gudang IT',
             'purchase_date' => $data['purchase_date'],
             'price' => (int) $data['price'],

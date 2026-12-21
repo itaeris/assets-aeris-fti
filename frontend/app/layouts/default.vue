@@ -17,11 +17,17 @@ watch(() => route.path, () => {
 })
 
 const items = computed<NavigationMenuItem[]>(() => [
-  { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/' },
-  { label: 'Data Aset', icon: 'i-lucide-package', to: '/data-aset' },
-  { label: 'Peminjaman', icon: 'i-lucide-arrow-left-right', to: '/peminjaman' },
-  { label: 'Maintenance', icon: 'i-lucide-wrench', to: '/maintenance' },
-  { label: 'Laporan', icon: 'i-lucide-chart-column', to: '/laporan' }
+  { label: 'Overview Dashboard', icon: 'i-lucide-layout-dashboard', to: '/' },
+  { label: 'Stock Laptop', icon: 'i-lucide-laptop', to: '/stock-laptop' },
+  { label: 'Part Stock', icon: 'i-lucide-cpu', to: '/part-stock' },
+  { label: 'Part History', icon: 'i-lucide-history', to: '/part-history' },
+  { label: 'Hardware Asset', icon: 'i-lucide-monitor-smartphone', to: '/hardware-asset' },
+  { label: 'Subscription & Licenses', icon: 'i-lucide-badge-check', to: '/subscriptions' },
+  { label: 'Repaired Assets', icon: 'i-lucide-wrench', to: '/repaired-assets' },
+  { label: 'Complete Repaired', icon: 'i-lucide-circle-check', to: '/complete-repaired' },
+  { label: 'Laptop Rental', icon: 'i-lucide-arrow-left-right', to: '/laptop-rental' },
+  { label: 'Handover Assets', icon: 'i-lucide-handshake', to: '/handover-assets' },
+  { label: 'Trash Bin', icon: 'i-lucide-trash-2', to: '/trash-bin' }
 ].map(item => ({
   ...item,
   active: item.to === '/' ? route.path === '/' : route.path === item.to || route.path.startsWith(`${item.to}/`)

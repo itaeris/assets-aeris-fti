@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import type { Asset, Page } from '~/types/inventory'
+import type { Part, PartInstallation } from '~/types/operations'
+import { formatDate } from '~/utils/format'
+
+const { apiBase, version, send, toast } = useOperations()
+const open = ref(false)
+const form = reactive({
+  part_id: undefined as number | undefined,
+  asset_id: undefined as number | undefined,
+  quantity: 1,
+  installed_on: new Date().toISOString().slice(0, 10),
+  installed_by: 'Andi Pratama',
+  notes: ''
+})
+
+const { data, status } = useFetch<{ data: PartInstallation[] }>(`${apiBase}/part-installations`, { lazy: true, server: false, watch: [version] })
+const { data: parts } = useFetch<{ data: Part[] }>(`${apiBase}/parts`, { lazy: true, server: false, watch: [version] })
+const { data: assets } = useFetch<Page<Asset>>(`${apiBase}/hardware-assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
+
+const partItems = computed(() => (parts.value?.data ?? []).map(part => ({ label: `${part.name} (${part.quantity})`, value: part.id })))
+const assetItems = computed(() => (assets.value?.data ?? []).map(asset => ({ label: `${asset.name} · ${asset.assigned_to || asset.code}`, value: asset.id })))
+
+async function save() {
+  await send('/part-installations', { method: 'POST', body: form })
+  toast.add({ title: 'Pemasangan dicatat', color: 'success' })
+  open.value = false
+}
+
+async function remove(row: PartInstallation) {
+  await send(`/part-installations/${row.id}`, { method: 'DELETE' })
+  toast.add({ title: 'Riwayat dihapus, stok part dikembalikan', color: 'success' })
+}
+
+useSeoMeta({ title: 'Part History · Space Asset' })
+</script>
+
+<template>
+  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <div v-else class="space-y-4 sm:space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs text-dimmed">Beranda / Part History</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Part History</h1>
+        <p class="mt-1 text-sm text-muted">Riwayat pemasangan suku cadang ke laptop karyawan.</p>
+      </div>
+      <UButton icon="i-lucide-plus" label="Catat pemasangan" @click="open = true" />
+    </div>
+
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-default">
+            <tr>
+              <th class="px-4 py-3.5 font-semibold">Part</th>
+              <th class="px-4 py-3.5 font-semibold">Dipasang di</th>
+              <th class="px-4 py-3.5 font-semibold">Tanggal</th>
+              <th class="px-4 py-3.5 font-semibold">Oleh</th>
+              <th class="px-4 py-3.5 font-semibold">Catatan</th>
+              <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!data?.data.length">
+              <td colspan="6" class="px-4 py-12 text-center text-dimmed">Belum ada riwayat pemasangan.</td>
+            </tr>
+            <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
+              <td class="px-4 py-3">{{ row.part.name }} × {{ row.quantity }}</td>
+              <td class="px-4 py-3">
+                <div>{{ row.asset.name }}</div>
+                <div class="text-xs text-dimmed">{{ row.asset.assigned_to || row.asset.code }}</div>
+              </td>
+              <td class="px-4 py-3">{{ formatDate(row.installed_on) }}</td>
+              <td class="px-4 py-3">{{ row.installed_by }}</td>
+              <td class="px-4 py-3 text-muted">{{ row.notes || '-' }}</td>
+              <td class="px-4 py-3 text-right">
+                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(row)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </UCard>
+
+    <UModal v-model:open="open" title="Catat pemasangan part">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="save">
+          <UFormField label="Part" required><USelect v-model="form.part_id" :items="partItems" class="w-full" /></UFormField>
+          <UFormField label="Laptop / perangkat" required><USelect v-model="form.asset_id" :items="assetItems" class="w-full" /></UFormField>
+          <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="1" class="w-full" /></UFormField>
+          <UFormField label="Tanggal pasang"><AppDatePicker v-model="form.installed_on" /></UFormField>
+          <UFormField label="Dipasang oleh"><UInput v-model="form.installed_by" class="w-full" /></UFormField>
+          <UFormField label="Catatan"><UInput v-model="form.notes" class="w-full" /></UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
+            <UButton type="submit" label="Simpan" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+  </div>
+</template>

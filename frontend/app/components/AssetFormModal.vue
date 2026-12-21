@@ -17,6 +17,8 @@ function blank() {
     name: '',
     category: 'Laptop',
     brand: '',
+    specs: '',
+    barcode: '',
     serial: '',
     price: 0,
     status: 'Tersedia',
@@ -40,6 +42,8 @@ watch(formOpen, (open) => {
         name: asset.name,
         category: asset.category,
         brand: asset.brand,
+        specs: asset.specs ?? '',
+        barcode: asset.barcode ?? '',
         serial: asset.serial,
         price: asset.price,
         status: asset.status,
@@ -59,7 +63,7 @@ async function submit() {
   saving.value = true
   error.value = ''
   try {
-    const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null }
+    const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, specs: form.specs || null, barcode: form.barcode || null }
     const id = editing.value?.id
     await $fetch(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
       method: id ? 'PUT' : 'POST',
@@ -89,6 +93,12 @@ async function submit() {
         </UFormField>
         <UFormField label="Merek" required>
           <UInput v-model="form.brand" class="w-full" />
+        </UFormField>
+        <UFormField label="Spesifikasi" class="sm:col-span-2">
+          <UInput v-model="form.specs" class="w-full" placeholder="cth. i5, 16GB RAM, 512GB SSD" />
+        </UFormField>
+        <UFormField label="Barcode">
+          <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Kosongkan untuk memakai kode aset" />
         </UFormField>
         <UFormField label="Serial Number" required>
           <UInput v-model="form.serial" class="w-full font-mono" />

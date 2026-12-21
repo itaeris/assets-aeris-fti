@@ -7,11 +7,14 @@ export interface Activity {
 export interface Asset {
   id: number
   code: string
+  barcode?: string
   name: string
   category: string
   brand: string
+  specs?: string | null
   serial: string
   status: string
+  placement?: string
   condition: string
   department: string
   assigned_to: string | null

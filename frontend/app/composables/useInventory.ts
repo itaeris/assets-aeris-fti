@@ -9,6 +9,7 @@ export function useInventory() {
 
   function bump() {
     version.value++
+    useState('operations-version', () => 0).value++
   }
 
   function createAsset() {

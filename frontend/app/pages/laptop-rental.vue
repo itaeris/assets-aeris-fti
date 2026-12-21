@@ -1,0 +1,126 @@
+<script setup lang="ts">
+import type { Rental } from '~/types/operations'
+import { formatDate } from '~/utils/format'
+
+const { apiBase, version, send, toast } = useOperations()
+const open = ref(false)
+const returning = ref<Rental | null>(null)
+const form = reactive({
+  asset_id: undefined as number | undefined,
+  borrower: '',
+  department: 'IT',
+  rented_on: new Date().toISOString().slice(0, 10),
+  due_on: new Date().toISOString().slice(0, 10),
+  notes: ''
+})
+const returnForm = reactive({
+  returned_on: new Date().toISOString().slice(0, 10),
+  condition_in: 'Baik',
+  notes: ''
+})
+
+const { data, status } = useFetch<{
+  data: Rental[]
+  available: { id: number, code: string, name: string, condition: string }[]
+}>(`${apiBase}/rentals`, { lazy: true, server: false, watch: [version] })
+
+const availableItems = computed(() => (data.value?.available ?? []).map(asset => ({ label: `${asset.name} · ${asset.code}`, value: asset.id })))
+
+async function save() {
+  await send('/rentals', { method: 'POST', body: form })
+  toast.add({ title: 'Laptop dipinjamkan dan keluar dari stok', color: 'success' })
+  open.value = false
+}
+
+async function giveBack() {
+  if (!returning.value) return
+  await send(`/rentals/${returning.value.id}/return`, { method: 'POST', body: returnForm })
+  toast.add({ title: 'Laptop kembali ke Stock Laptop', color: 'success' })
+  returning.value = null
+}
+
+async function remove(row: Rental) {
+  await send(`/rentals/${row.id}`, { method: 'DELETE' })
+}
+
+useSeoMeta({ title: 'Laptop Rental · Space Asset' })
+</script>
+
+<template>
+  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <div v-else class="space-y-4 sm:space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs text-dimmed">Beranda / Laptop Rental</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Laptop Rental</h1>
+        <p class="mt-1 text-sm text-muted">Peminjaman sementara dari Stock Laptop. Bisa dikelola tim GA maupun IT.</p>
+      </div>
+      <UButton icon="i-lucide-plus" label="Pinjamkan laptop" @click="open = true" />
+    </div>
+
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-default">
+            <tr>
+              <th class="px-4 py-3.5 font-semibold">Laptop</th>
+              <th class="px-4 py-3.5 font-semibold">Peminjam</th>
+              <th class="px-4 py-3.5 font-semibold">Dipinjam</th>
+              <th class="px-4 py-3.5 font-semibold">Jatuh tempo</th>
+              <th class="px-4 py-3.5 font-semibold">Status</th>
+              <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!data?.data.length">
+              <td colspan="6" class="px-4 py-12 text-center text-dimmed">Belum ada peminjaman.</td>
+            </tr>
+            <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
+              <td class="px-4 py-3">
+                <div class="font-medium">{{ row.asset.name }}</div>
+                <div class="font-mono text-xs text-dimmed">{{ row.asset.code }}</div>
+              </td>
+              <td class="px-4 py-3">{{ row.borrower }} · {{ row.department }}</td>
+              <td class="px-4 py-3">{{ formatDate(row.rented_on) }}</td>
+              <td class="px-4 py-3">{{ formatDate(row.due_on) }}</td>
+              <td class="px-4 py-3">{{ row.status === 'returned' ? 'Dikembalikan' : 'Dipinjam' }}</td>
+              <td class="px-4 py-3 text-right">
+                <UButton v-if="row.status === 'active'" size="xs" label="Kembalikan" @click="returning = row" />
+                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(row)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </UCard>
+
+    <UModal v-model:open="open" title="Pinjamkan laptop dari stok">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="save">
+          <UFormField label="Laptop tersedia" required><USelect v-model="form.asset_id" :items="availableItems" class="w-full" /></UFormField>
+          <UFormField label="Peminjam" required><UInput v-model="form.borrower" class="w-full" /></UFormField>
+          <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
+          <UFormField label="Tanggal pinjam"><AppDatePicker v-model="form.rented_on" /></UFormField>
+          <UFormField label="Jatuh tempo"><AppDatePicker v-model="form.due_on" /></UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
+            <UButton type="submit" label="Pinjamkan" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <UModal :open="!!returning" title="Kembalikan laptop" @update:open="value => { if (!value) returning = null }">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="giveBack">
+          <UFormField label="Tanggal kembali"><AppDatePicker v-model="returnForm.returned_on" /></UFormField>
+          <UFormField label="Kondisi terbaru"><USelect v-model="returnForm.condition_in" :items="conditions" class="w-full" /></UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="returning = null" />
+            <UButton type="submit" label="Kembalikan ke stok" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+  </div>
+</template>

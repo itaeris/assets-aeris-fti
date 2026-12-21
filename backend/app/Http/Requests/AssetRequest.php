@@ -23,6 +23,8 @@ class AssetRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'category' => ['required', Rule::in(AssetCatalog::CATEGORIES)],
             'brand' => ['required', 'string', 'max:64'],
+            'specs' => ['nullable', 'string', 'max:500'],
+            'barcode' => ['nullable', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
             'serial' => ['required', 'string', 'max:64', Rule::unique('assets', 'serial')->ignore($asset)],
             'price' => ['required', 'integer', 'min:0'],
             'status' => ['required', Rule::in(AssetCatalog::STATUSES)],

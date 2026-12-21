@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Resources\AssetResource;
+use App\Models\Asset;
+use App\Services\InventoryService;
+use App\Services\OperationsService;
+use App\Support\AssetCatalog;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class HardwareAssetController extends Controller
+{
+    public function index(Request $request, InventoryService $inventory)
+    {
+        $filters = $request->query();
+        $filters['placement'] = 'assigned';
+
+        return AssetResource::collection($inventory->paginate($filters));
+    }
+
+    public function update(Request $request, Asset $asset, OperationsService $operations)
+    {
+        $data = $request->validate([
+            'assigned_to' => ['required', 'string', 'max:120'],
+            'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
+            'location' => ['nullable', 'string', 'max:120'],
+            'condition' => ['required', Rule::in(AssetCatalog::CONDITIONS)],
+            'specs' => ['nullable', 'string', 'max:500'],
+            'barcode' => ['nullable', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
+        ]);
+
+        return new AssetResource($operations->assignHardware($asset, $data));
+    }
+
+    public function updateBarcode(Request $request, Asset $asset, OperationsService $operations)
+    {
+        $data = $request->validate([
+            'barcode' => ['required', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
+        ]);
+
+        return new AssetResource($operations->updateBarcode($asset, $data['barcode']));
+    }
+
+    public function destroy(Asset $asset, InventoryService $inventory)
+    {
+        $asset->delete();
+        $inventory->flush();
+
+        return response()->json(['message' => 'Hardware dipindahkan ke Trash Bin.']);
+    }
+}

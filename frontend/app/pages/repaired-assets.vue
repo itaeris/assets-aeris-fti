@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import type { Asset, Page } from '~/types/inventory'
+import type { Repair } from '~/types/operations'
+import { formatDate, rupiah } from '~/utils/format'
+
+const { apiBase, version, send, toast } = useOperations()
+const open = ref(false)
+const completing = ref<Repair | null>(null)
+const form = reactive({
+  asset_id: undefined as number | undefined,
+  vendor: '',
+  started_on: new Date().toISOString().slice(0, 10),
+  estimated_done_on: '',
+  cost: 0,
+  status: 'in_progress',
+  notes: ''
+})
+const completeForm = reactive({
+  completed_on: new Date().toISOString().slice(0, 10),
+  paid_on: new Date().toISOString().slice(0, 10),
+  cost: 0,
+  condition: 'Baik'
+})
+
+const { data, status } = useFetch<{ data: Repair[] }>(`${apiBase}/repairs`, { lazy: true, server: false, query: { scope: 'open' }, watch: [version] })
+const { data: stock } = useFetch<Page<Asset>>(`${apiBase}/assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
+const assetItems = computed(() => (stock.value?.data ?? []).filter(asset => asset.placement !== 'repair').map(asset => ({ label: `${asset.name} · ${asset.code}`, value: asset.id })))
+
+async function save() {
+  await send('/repairs', { method: 'POST', body: { ...form, estimated_done_on: form.estimated_done_on || null } })
+  toast.add({ title: 'Perbaikan dicatat', color: 'success' })
+  open.value = false
+}
+
+async function complete() {
+  if (!completing.value) return
+  await send(`/repairs/${completing.value.id}/complete`, { method: 'POST', body: completeForm })
+  toast.add({ title: 'Perbaikan selesai', color: 'success' })
+  completing.value = null
+}
+
+async function remove(row: Repair) {
+  await send(`/repairs/${row.id}`, { method: 'DELETE' })
+}
+
+useSeoMeta({ title: 'Repaired Assets · Space Asset' })
+</script>
+
+<template>
+  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <div v-else class="space-y-4 sm:space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs text-dimmed">Beranda / Repaired Assets</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Repaired Assets</h1>
+        <p class="mt-1 text-sm text-muted">Perangkat yang sedang diperbaiki atau tidak bisa diperbaiki. Garansi membuat biaya Rp 0.</p>
+      </div>
+      <UButton icon="i-lucide-plus" label="Kirim perbaikan" @click="open = true" />
+    </div>
+
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-default">
+            <tr>
+              <th class="px-4 py-3.5 font-semibold">Perangkat</th>
+              <th class="px-4 py-3.5 font-semibold">Vendor</th>
+              <th class="px-4 py-3.5 font-semibold">Mulai</th>
+              <th class="px-4 py-3.5 font-semibold">Perkiraan selesai</th>
+              <th class="px-4 py-3.5 font-semibold">Garansi</th>
+              <th class="px-4 py-3.5 font-semibold">Biaya</th>
+              <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!data?.data.length">
+              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Tidak ada perangkat dalam perbaikan.</td>
+            </tr>
+            <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
+              <td class="px-4 py-3">
+                <div class="font-medium">{{ row.asset.name }}</div>
+                <div class="text-xs text-dimmed">{{ row.status === 'unrepairable' ? 'Tidak bisa diperbaiki' : 'Dalam proses' }}</div>
+              </td>
+              <td class="px-4 py-3">{{ row.vendor }}</td>
+              <td class="px-4 py-3">{{ formatDate(row.started_on) }}</td>
+              <td class="px-4 py-3">{{ formatDate(row.estimated_done_on) }}</td>
+              <td class="px-4 py-3">{{ row.warranty_covered ? 'Masih garansi' : 'Tidak' }}</td>
+              <td class="px-4 py-3">{{ rupiah.format(row.cost) }}</td>
+              <td class="px-4 py-3 text-right">
+                <UButton size="xs" label="Selesai" @click="completing = row; completeForm.cost = row.cost" />
+                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(row)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </UCard>
+
+    <UModal v-model:open="open" title="Kirim perangkat ke servis">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="save">
+          <UFormField label="Perangkat" required><USelect v-model="form.asset_id" :items="assetItems" class="w-full" /></UFormField>
+          <UFormField label="Vendor" required><UInput v-model="form.vendor" class="w-full" /></UFormField>
+          <UFormField label="Tanggal mulai"><AppDatePicker v-model="form.started_on" /></UFormField>
+          <UFormField label="Perkiraan selesai"><AppDatePicker v-model="form.estimated_done_on" clearable /></UFormField>
+          <UFormField label="Status"><USelect v-model="form.status" :items="[{ label: 'Dalam proses', value: 'in_progress' }, { label: 'Tidak bisa diperbaiki', value: 'unrepairable' }]" class="w-full" /></UFormField>
+          <UFormField label="Estimasi biaya"><UInput v-model.number="form.cost" type="number" min="0" class="w-full" /></UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
+            <UButton type="submit" label="Simpan" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <UModal :open="!!completing" title="Selesaikan perbaikan" @update:open="value => { if (!value) completing = null }">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="complete">
+          <UFormField label="Tanggal selesai"><AppDatePicker v-model="completeForm.completed_on" /></UFormField>
+          <UFormField label="Tanggal bayar"><AppDatePicker v-model="completeForm.paid_on" clearable /></UFormField>
+          <UFormField label="Total biaya"><UInput v-model.number="completeForm.cost" type="number" min="0" class="w-full" :disabled="completing?.warranty_covered" /></UFormField>
+          <UFormField label="Kondisi setelah servis"><USelect v-model="completeForm.condition" :items="conditions" class="w-full" /></UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="completing = null" />
+            <UButton type="submit" label="Tandai selesai" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+  </div>
+</template>

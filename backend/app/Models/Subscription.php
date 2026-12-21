@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+#[Fillable([
+    'name', 'vendor', 'website_url', 'usage_reason', 'department', 'billing_cycle', 'currency', 'payment_method', 'amount', 'started_on',
+    'next_due_on', 'status', 'decision', 'notes',
+])]
+class Subscription extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'decimal:2',
+            'started_on' => 'date',
+            'next_due_on' => 'date',
+        ];
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(SubscriptionReminder::class);
+    }
+
+    public function amountInIdr(float $usdToIdr): int
+    {
+        $amount = (float) $this->amount;
+
+        return $this->currency === 'USD'
+            ? (int) round($amount * $usdToIdr)
+            : (int) round($amount);
+    }
+
+    public function monthlyCostInIdr(float $usdToIdr): int
+    {
+        $amount = $this->amountInIdr($usdToIdr);
+
+        return $this->billing_cycle === 'yearly'
+            ? (int) round($amount / 12)
+            : $amount;
+    }
+
+    public function yearlyCostInIdr(float $usdToIdr): int
+    {
+        $amount = $this->amountInIdr($usdToIdr);
+
+        return $this->billing_cycle === 'monthly'
+            ? $amount * 12
+            : $amount;
+    }
+}

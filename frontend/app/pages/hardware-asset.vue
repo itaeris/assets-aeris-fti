@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import type { Asset, Page } from '~/types/inventory'
+
+const { apiBase, version, send, toast } = useOperations()
+const search = ref('')
+const editing = ref<Asset | null>(null)
+const barcodeAsset = ref<Asset | null>(null)
+const form = reactive({ assigned_to: '', department: 'IT', location: '', condition: 'Baik', specs: '', barcode: '' })
+const barcode = ref('')
+
+const { data, status } = useFetch<Page<Asset>>(`${apiBase}/hardware-assets`, {
+  lazy: true,
+  server: false,
+  query: computed(() => ({ search: search.value || undefined, per_page: 50 })),
+  watch: [version, search]
+})
+
+function startEdit(asset: Asset) {
+  editing.value = asset
+  Object.assign(form, {
+    assigned_to: asset.assigned_to ?? '',
+    department: asset.department,
+    location: asset.location,
+    condition: asset.condition,
+    specs: asset.specs ?? '',
+    barcode: asset.barcode || asset.code
+  })
+}
+
+async function save() {
+  if (!editing.value) return
+  await send(`/hardware-assets/${editing.value.id}`, { method: 'PUT', body: form })
+  toast.add({ title: 'Hardware diperbarui', color: 'success' })
+  editing.value = null
+}
+
+async function saveBarcode() {
+  if (!barcodeAsset.value) return
+  await send(`/hardware-assets/${barcodeAsset.value.id}/barcode`, { method: 'PUT', body: { barcode: barcode.value } })
+  toast.add({ title: 'Barcode diperbarui', color: 'success' })
+  barcodeAsset.value = null
+}
+
+async function remove(asset: Asset) {
+  await send(`/hardware-assets/${asset.id}`, { method: 'DELETE' })
+  toast.add({ title: 'Hardware dipindahkan ke Trash Bin', color: 'success' })
+}
+
+useSeoMeta({ title: 'Hardware Asset · Space Asset' })
+</script>
+
+<template>
+  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <div v-else class="space-y-4 sm:space-y-6">
+    <div>
+      <p class="text-xs text-dimmed">Beranda / Hardware Asset</p>
+      <h1 class="mt-1 text-2xl font-bold tracking-tight">Hardware Asset</h1>
+      <p class="mt-1 text-sm text-muted">Perangkat yang sedang dipakai karyawan. Barcode bisa diperbarui tim GA.</p>
+    </div>
+
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
+        <p class="text-sm text-dimmed">{{ data?.meta.total ?? 0 }} perangkat aktif</p>
+        <UInput v-model="search" icon="i-lucide-search" placeholder="Cari pemegang, divisi, barcode..." class="w-full sm:ms-auto sm:w-72" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-default">
+            <tr>
+              <th class="px-4 py-3.5 font-semibold">Perangkat</th>
+              <th class="px-4 py-3.5 font-semibold">Pemegang</th>
+              <th class="px-4 py-3.5 font-semibold">Divisi</th>
+              <th class="px-4 py-3.5 font-semibold">Spesifikasi</th>
+              <th class="px-4 py-3.5 font-semibold">Kondisi</th>
+              <th class="px-4 py-3.5 font-semibold">Barcode</th>
+              <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!data?.data.length">
+              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Belum ada hardware yang dipakai.</td>
+            </tr>
+            <tr v-for="asset in data?.data" :key="asset.id" class="border-b border-default last:border-0 hover:bg-elevated">
+              <td class="px-4 py-3">
+                <div class="font-medium">{{ asset.name }}</div>
+                <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
+              </td>
+              <td class="px-4 py-3">{{ asset.assigned_to }}</td>
+              <td class="px-4 py-3">{{ asset.department }}</td>
+              <td class="max-w-48 truncate px-4 py-3 text-muted">{{ asset.specs || '-' }}</td>
+              <td class="px-4 py-3">{{ asset.condition }}</td>
+              <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
+              <td class="px-4 py-3 text-right">
+                <UButton icon="i-lucide-barcode" color="neutral" variant="ghost" size="sm" @click="barcodeAsset = asset; barcode = asset.barcode || asset.code" />
+                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" @click="startEdit(asset)" />
+                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(asset)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </UCard>
+
+    <UModal :open="!!editing" title="Perbarui hardware" @update:open="value => { if (!value) editing = null }">
+      <template #body>
+        <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
+          <UFormField label="Pemegang" required><UInput v-model="form.assigned_to" class="w-full" /></UFormField>
+          <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
+          <UFormField label="Lokasi"><UInput v-model="form.location" class="w-full" /></UFormField>
+          <UFormField label="Kondisi"><USelect v-model="form.condition" :items="conditions" class="w-full" /></UFormField>
+          <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.specs" class="w-full" /></UFormField>
+          <UFormField label="Barcode" class="sm:col-span-2"><UInput v-model="form.barcode" class="w-full font-mono" /></UFormField>
+          <div class="flex justify-end gap-2 sm:col-span-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="editing = null" />
+            <UButton type="submit" label="Simpan" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <UModal :open="!!barcodeAsset" title="Perbarui barcode" @update:open="value => { if (!value) barcodeAsset = null }">
+      <template #body>
+        <form class="space-y-4" @submit.prevent="saveBarcode">
+          <UFormField label="Barcode baru" required><UInput v-model="barcode" class="w-full font-mono" /></UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="barcodeAsset = null" />
+            <UButton type="submit" label="Simpan barcode" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+  </div>
+</template>
