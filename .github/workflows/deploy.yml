@@ -1,0 +1,232 @@
+name: Deploy Space Asset
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: space-asset-production
+  cancel-in-progress: false
+
+env:
+  IMAGE: itaeris/space_asset_app
+
+jobs:
+  build-backend:
+    name: Build Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:backend
+            ${{ env.IMAGE }}:backend-${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  build-frontend:
+    name: Build Frontend
+    needs: build-backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: frontend/Dockerfile
+          push: true
+          build-args: |
+            NUXT_PUBLIC_API_BASE=https://asset.aeri-fti.com/api
+          tags: |
+            ${{ env.IMAGE }}:frontend
+            ${{ env.IMAGE }}:frontend-${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    name: Deploy Server
+    needs: build-frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy containers
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,PROD_ENV
+          script: |
+            set -eu
+
+            NETWORK=space_asset_network
+            FRONTEND_CONTAINER=space_asset_frontend_app
+            BACKEND_CONTAINER=space_asset_backend_app
+            IMAGE=itaeris/space_asset_app
+            ENV_FILE=/opt/space-asset/backend.env
+
+            mkdir -p /opt/space-asset
+            umask 077
+            printf '%s\n' "$PROD_ENV" > "$ENV_FILE"
+            chmod 600 "$ENV_FILE"
+
+            stop_and_remove() {
+              name="$1"
+              if docker ps -a --format '{{.Names}}' | grep -qx "$name"; then
+                docker stop "$name" >/dev/null 2>&1 || true
+                docker rm "$name" >/dev/null 2>&1 || true
+              fi
+            }
+
+            remove_image() {
+              image="$1"
+              if docker image inspect "$image" >/dev/null 2>&1; then
+                docker rmi "$image" >/dev/null 2>&1 || true
+              fi
+            }
+
+            connect_existing_container() {
+              host="$1"
+              if [ -n "$host" ] && docker ps -a --format '{{.Names}}' | grep -qx "$host"; then
+                docker network connect "$NETWORK" "$host" >/dev/null 2>&1 || true
+              fi
+            }
+
+            env_value() {
+              key="$1"
+              grep -E "^${key}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d '"' | tr -d "'"
+            }
+
+            docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NETWORK"
+
+            stop_and_remove "$FRONTEND_CONTAINER"
+            stop_and_remove "$BACKEND_CONTAINER"
+            remove_image "${IMAGE}:frontend"
+            remove_image "${IMAGE}:backend"
+
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            docker pull "${IMAGE}:frontend"
+            docker pull "${IMAGE}:backend"
+
+            connect_existing_container "$(env_value DB_HOST)"
+            connect_existing_container "$(env_value REDIS_HOST)"
+
+            docker run -d \
+              --name "$BACKEND_CONTAINER" \
+              --network "$NETWORK" \
+              --add-host=host.docker.local:host-gateway \
+              --restart unless-stopped \
+              -p 2445:80 \
+              --env-file "$ENV_FILE" \
+              "${IMAGE}:backend"
+
+            docker run -d \
+              --name "$FRONTEND_CONTAINER" \
+              --network "$NETWORK" \
+              --restart unless-stopped \
+              -p 2444:3000 \
+              -e NUXT_PUBLIC_API_BASE=https://asset.aeri-fti.com/api \
+              -e HOST=0.0.0.0 \
+              -e PORT=3000 \
+              "${IMAGE}:frontend"
+
+            i=0
+            until docker exec "$BACKEND_CONTAINER" php artisan migrate --force; do
+              i=$((i + 1))
+              if [ "$i" -ge 20 ]; then
+                docker logs "$BACKEND_CONTAINER" || true
+                exit 1
+              fi
+              sleep 3
+            done
+
+            docker exec "$BACKEND_CONTAINER" php artisan db:seed --class=Database\\Seeders\\CurrentDataSeeder --force
+
+            sudo tee /etc/nginx/sites-available/space-asset.conf >/dev/null <<'NGINX'
+            upstream space_asset_frontend {
+                server 127.0.0.1:2444;
+            }
+
+            upstream space_asset_backend {
+                server 127.0.0.1:2445;
+            }
+
+            server {
+                listen 80;
+                server_name asset.aeri-fti.com;
+                client_max_body_size 20M;
+
+                location /api/ {
+                    proxy_pass http://space_asset_backend;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                }
+
+                location /up {
+                    proxy_pass http://space_asset_backend;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                }
+
+                location / {
+                    proxy_pass http://space_asset_frontend;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_set_header Upgrade $http_upgrade;
+                    proxy_set_header Connection "upgrade";
+                }
+            }
+
+            server {
+                listen 80;
+                server_name host.docker.local;
+                client_max_body_size 20M;
+
+                location / {
+                    proxy_pass http://space_asset_backend;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                }
+            }
+            NGINX
+
+            sudo ln -sfn /etc/nginx/sites-available/space-asset.conf /etc/nginx/sites-enabled/space-asset.conf
+            sudo nginx -t
+            sudo systemctl reload nginx
+            docker logout >/dev/null 2>&1 || true

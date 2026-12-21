@@ -2,9 +2,10 @@
 .env
 .env.*
 !.env.example
+!.env.production
+!backend/.env.production
 backend/.env
 frontend/.env
-
 # Dependencies
 node_modules
 vendor
