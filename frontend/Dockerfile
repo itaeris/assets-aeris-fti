@@ -25,6 +25,7 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV NUXT_PUBLIC_API_BASE=https://asset.aeris-fti.com/api
+ENV NUXT_API_PROXY=http://space_asset_backend_app
 
 COPY --from=build /app/.output ./.output
 

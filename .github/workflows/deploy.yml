@@ -152,6 +152,7 @@ jobs:
               --restart unless-stopped \
               -p 2444:3000 \
               -e NUXT_PUBLIC_API_BASE=https://asset.aeris-fti.com/api \
+              -e NUXT_API_PROXY=http://space_asset_backend_app \
               -e HOST=0.0.0.0 \
               -e PORT=3000 \
               "${IMAGE}:frontend"
@@ -167,6 +168,15 @@ jobs:
             done
 
             docker exec "$BACKEND_CONTAINER" php artisan db:seed --class=Database\\Seeders\\CurrentDataSeeder --force
+
+            api_code=$(curl -s -o /tmp/space-asset-login.json -w '%{http_code}' -X POST http://127.0.0.1:2444/api/login -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"email":"healthcheck@invalid.local","password":"invalid"}' || true)
+            if [ "$api_code" = "404" ] || [ "$api_code" = "000" ]; then
+              echo "Frontend /api/login is not reaching the backend. HTTP $api_code"
+              cat /tmp/space-asset-login.json || true
+              docker logs "$FRONTEND_CONTAINER" || true
+              docker logs "$BACKEND_CONTAINER" || true
+              exit 1
+            fi
 
             mkdir -p /opt/space-asset/nginx
 
