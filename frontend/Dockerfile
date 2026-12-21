@@ -4,7 +4,7 @@ FROM node:current-alpine AS build
 
 WORKDIR /app
 
-RUN corepack enable
+RUN npm install -g pnpm@12.29.0
 
 COPY package.json pnpm-lock.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
