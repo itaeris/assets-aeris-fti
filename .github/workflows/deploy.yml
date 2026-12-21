@@ -59,7 +59,7 @@ jobs:
           file: frontend/Dockerfile
           push: true
           build-args: |
-            NUXT_PUBLIC_API_BASE=https://asset.aeri-fti.com/api
+            NUXT_PUBLIC_API_BASE=https://asset.aeris-fti.com/api
           tags: |
             ${{ env.IMAGE }}:frontend
             ${{ env.IMAGE }}:frontend-${{ github.sha }}
@@ -151,7 +151,7 @@ jobs:
               --network "$NETWORK" \
               --restart unless-stopped \
               -p 2444:3000 \
-              -e NUXT_PUBLIC_API_BASE=https://asset.aeri-fti.com/api \
+              -e NUXT_PUBLIC_API_BASE=https://asset.aeris-fti.com/api \
               -e HOST=0.0.0.0 \
               -e PORT=3000 \
               "${IMAGE}:frontend"
@@ -181,7 +181,7 @@ jobs:
 
             server {
                 listen 80;
-                server_name asset.aeri-fti.com;
+                server_name asset.aeris-fti.com;
                 client_max_body_size 20M;
 
                 location /api/ {

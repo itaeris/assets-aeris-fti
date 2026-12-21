@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 
 COPY . .
 
-ARG NUXT_PUBLIC_API_BASE=https://asset.aeri-fti.com/api
+ARG NUXT_PUBLIC_API_BASE=https://asset.aeris-fti.com/api
 ENV NUXT_PUBLIC_API_BASE=$NUXT_PUBLIC_API_BASE
 
 RUN pnpm build
@@ -24,7 +24,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
-ENV NUXT_PUBLIC_API_BASE=https://asset.aeri-fti.com/api
+ENV NUXT_PUBLIC_API_BASE=https://asset.aeris-fti.com/api
 
 COPY --from=build /app/.output ./.output
 
