@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import type { Asset, Page } from '~/types/inventory'
-import { formatDate } from '~/utils/format'
+import { formatDate, stockLaptopPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const { createAsset } = useInventory()
 const search = ref('')
+const location = ref('all')
+const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
 
 const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
   lazy: true,
   server: false,
-  query: computed(() => ({ search: search.value || undefined, per_page: 50 })),
-  watch: [version, search]
+  query: computed(() => ({
+    search: search.value || undefined,
+    location: location.value === 'all' ? undefined : location.value,
+    per_page: 50
+  })),
+  watch: [version, search, location]
 })
 
 async function remove(asset: Asset) {
@@ -36,7 +42,10 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.meta.total ?? 0 }} perangkat tersedia</p>
-        <UInput v-model="search" icon="i-lucide-search" placeholder="Cari laptop, serial, barcode..." class="w-full sm:ms-auto sm:w-72" />
+        <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
+          <USelect v-model="location" :items="locationFilterItems" class="w-full sm:w-48" />
+          <UInput v-model="search" icon="i-lucide-search" placeholder="Cari laptop, serial, barcode..." class="w-full sm:w-72" />
+        </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -63,8 +72,12 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3">{{ asset.location }}</td>
               <td class="px-4 py-3">{{ formatDate(asset.purchase_date) }}</td>
-              <td class="px-4 py-3 text-right">
-                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(asset)" />
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-3">
+                  <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="stockLaptopPath(asset, 'preview')" />
+                  <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="stockLaptopPath(asset, 'manage')" />
+                  <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" aria-label="Hapus" @click="remove(asset)" />
+                </div>
               </td>
             </tr>
           </tbody>

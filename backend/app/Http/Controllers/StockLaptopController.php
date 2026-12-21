@@ -17,6 +17,18 @@ class StockLaptopController extends Controller
         return AssetResource::collection($inventory->paginate($filters));
     }
 
+    public function show(string $barcode)
+    {
+        $asset = Asset::query()
+            ->where('placement', 'stock')
+            ->where(function ($query) use ($barcode) {
+                $query->where('barcode', $barcode)->orWhere('code', $barcode);
+            })
+            ->firstOrFail();
+
+        return new AssetResource($asset->load('activities'));
+    }
+
     public function destroy(Asset $asset, InventoryService $inventory)
     {
         abort_unless($asset->placement === 'stock', 422, 'Hanya perangkat di stok yang bisa dihapus dari menu ini.');

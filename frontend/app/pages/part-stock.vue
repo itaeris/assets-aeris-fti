@@ -5,7 +5,7 @@ const { apiBase, version, send, toast } = useOperations()
 const search = ref('')
 const open = ref(false)
 const editing = ref<Part | null>(null)
-const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Gudang IT', notes: '' })
+const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', notes: '' })
 
 const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
   lazy: true,
@@ -16,7 +16,7 @@ const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
 
 function startCreate() {
   editing.value = null
-  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Gudang IT', notes: '' })
+  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', notes: '' })
   open.value = true
 }
 
@@ -103,7 +103,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           <UFormField label="Kategori"><USelect v-model="form.category" :items="partCategories" class="w-full" /></UFormField>
           <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="0" class="w-full" /></UFormField>
           <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.spec" class="w-full" /></UFormField>
-          <UFormField label="Lokasi"><UInput v-model="form.location" class="w-full" /></UFormField>
+          <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>
           <UFormField label="Catatan"><UInput v-model="form.notes" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />

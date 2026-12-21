@@ -30,7 +30,7 @@ class AssetFactory extends Factory
             'condition' => 'Baik',
             'department' => 'IT',
             'assigned_to' => null,
-            'location' => 'Gudang IT',
+            'location' => 'Warehouse',
             'purchase_date' => now()->subMonths(6)->toDateString(),
             'price' => 15000000,
             'warranty_end' => now()->addYear()->toDateString(),
@@ -45,7 +45,7 @@ class AssetFactory extends Factory
             'placement' => 'assigned',
             'assigned_to' => fake()->name(),
             'department' => 'Finance',
-            'location' => 'Lt. 3 - Finance',
+            'location' => 'Headquarter',
         ]);
     }
 }

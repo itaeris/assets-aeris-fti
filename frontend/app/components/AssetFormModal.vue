@@ -27,7 +27,7 @@ function blank() {
     condition: 'Baik',
     department: 'IT',
     assigned_to: '',
-    location: 'Gudang IT',
+    location: 'Warehouse',
     purchase_date: today,
     warranty_end: end.toISOString().slice(0, 10)
   }
@@ -129,7 +129,7 @@ async function submit() {
           <UInput v-model="form.assigned_to" class="w-full" placeholder="Kosongkan jika belum di-assign" />
         </UFormField>
         <UFormField label="Lokasi" class="sm:col-span-2">
-          <UInput v-model="form.location" class="w-full" placeholder="cth. Lt. 3 - Finance" />
+          <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />
         </UFormField>
         <UFormField label="Tanggal Beli" required>
           <AppDatePicker v-model="form.purchase_date" />

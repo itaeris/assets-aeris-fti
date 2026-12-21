@@ -34,7 +34,7 @@ class OperationsModulesTest extends TestCase
             'status' => 'Tersedia',
             'condition' => 'Baik',
             'department' => 'IT',
-            'location' => 'Gudang IT',
+            'location' => 'Warehouse',
             'purchase_date' => now()->toDateString(),
         ])
             ->assertCreated()
@@ -42,6 +42,28 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('ram', '16GB')
             ->assertJsonPath('storage', '512GB SSD')
             ->assertJsonPath('specs', 'Intel Core i5, 16GB, 512GB SSD');
+    }
+
+    public function test_asset_rejects_unknown_location_with_422(): void
+    {
+        $this->postJson('/api/assets', [
+            'name' => 'Asus Zenbook 14',
+            'category' => 'Laptop',
+            'brand' => 'ASUS',
+            'processor' => 'Intel Core i5',
+            'ram' => '16GB',
+            'storage' => '512GB SSD',
+            'serial' => 'ZB-002',
+            'price' => 15000000,
+            'status' => 'Tersedia',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'location' => 'Gudang IT',
+            'purchase_date' => now()->toDateString(),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('location')
+            ->assertJsonPath('errors.location.0', 'Lokasi harus Headquarter, Warehouse, atau Store & Area.');
     }
 
     public function test_overview_returns_summary_counts(): void
@@ -126,7 +148,7 @@ class OperationsModulesTest extends TestCase
             'serial' => 'HDD-2TB-001',
             'category' => 'HDD',
             'quantity' => 1,
-            'location' => 'Gudang IT',
+            'location' => 'Warehouse',
         ])
             ->assertCreated()
             ->assertJsonPath('serial', 'HDD-2TB-001');

@@ -34,7 +34,7 @@ class UserAccessTest extends TestCase
             'menu_permissions' => ['stock-laptop'],
         ]);
         $token = 'limited-token';
-        $user->forceFill(['api_token' => hash('sha256', $token)])->save();
+        $user->apiTokens()->create(['token' => hash('sha256', $token)]);
 
         $this->withToken($token)
             ->getJson('/api/subscriptions')
@@ -59,5 +59,51 @@ class UserAccessTest extends TestCase
             ->assertOk()
             ->assertJsonPath('user.email', 'andi.pratama@asetit.local')
             ->assertJsonStructure(['token', 'user']);
+    }
+
+    public function test_second_login_keeps_the_previous_token_valid(): void
+    {
+        User::factory()->create([
+            'email' => 'andi.pratama@asetit.local',
+            'password' => 'password',
+        ]);
+
+        $first = $this->postJson('/api/login', [
+            'email' => 'andi.pratama@asetit.local',
+            'password' => 'password',
+        ])->assertOk()->json('token');
+
+        $this->postJson('/api/login', [
+            'email' => 'andi.pratama@asetit.local',
+            'password' => 'password',
+        ])->assertOk();
+
+        $this->withToken($first)
+            ->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('email', 'andi.pratama@asetit.local');
+    }
+
+    public function test_logout_revokes_only_the_current_token(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'andi.pratama@asetit.local',
+            'password' => 'password',
+        ]);
+
+        $first = $user->issueApiToken();
+        $second = $user->issueApiToken();
+
+        $this->withToken($first)
+            ->postJson('/api/logout')
+            ->assertOk();
+
+        $this->withToken($first)
+            ->getJson('/api/me')
+            ->assertUnauthorized();
+
+        $this->withToken($second)
+            ->getJson('/api/me')
+            ->assertOk();
     }
 }

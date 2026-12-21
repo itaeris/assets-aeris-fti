@@ -28,6 +28,21 @@ export function assetPath(asset: { id: number, category: string }) {
   return `/asets/${categorySlug(asset.category)}/${asset.id}`
 }
 
+export function stockLaptopSlug(asset: { name: string, barcode?: string | null, code: string }) {
+  const name = asset.name.trim().replace(/\s+/g, '-')
+  return `${name}+${asset.barcode || asset.code}`
+}
+
+export function barcodeFromStockSlug(slug: string) {
+  const decoded = decodeURIComponent(slug)
+  const index = decoded.lastIndexOf('+')
+  return index === -1 ? decoded : decoded.slice(index + 1)
+}
+
+export function stockLaptopPath(asset: { name: string, barcode?: string | null, code: string }, page: 'preview' | 'manage') {
+  return `/stock-laptop/${page}/${encodeURIComponent(stockLaptopSlug(asset))}`
+}
+
 export function rupiahShort(value: number) {
   if (value >= 1e9) return `Rp ${(value / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
   if (value >= 1e6) return `Rp ${(value / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`

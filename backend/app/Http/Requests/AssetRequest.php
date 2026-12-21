@@ -34,7 +34,7 @@ class AssetRequest extends FormRequest
             'condition' => ['required', Rule::in(AssetCatalog::CONDITIONS)],
             'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
             'assigned_to' => ['nullable', 'string', 'max:120'],
-            'location' => ['nullable', 'string', 'max:120'],
+            'location' => ['required', Rule::in(AssetCatalog::LOCATIONS)],
             'purchase_date' => ['required', 'date', 'before_or_equal:today'],
             'warranty_end' => ['nullable', 'date'],
         ];
@@ -51,6 +51,8 @@ class AssetRequest extends FormRequest
             'price.integer' => 'Harga beli harus berupa angka.',
             'purchase_date.required' => 'Tanggal beli wajib diisi.',
             'purchase_date.before_or_equal' => 'Tanggal beli tidak boleh di masa depan.',
+            'location.required' => 'Lokasi wajib dipilih.',
+            'location.in' => 'Lokasi harus Headquarter, Warehouse, atau Store & Area.',
         ];
     }
 }

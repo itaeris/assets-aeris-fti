@@ -7,8 +7,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'role', 'menu_permissions', 'is_active'])]
 #[Hidden(['password', 'remember_token', 'api_token'])]
@@ -25,6 +27,19 @@ class User extends Authenticatable
             'menu_permissions' => 'array',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(ApiToken::class);
+    }
+
+    public function issueApiToken(): string
+    {
+        $plain = Str::random(60);
+        $this->apiTokens()->create(['token' => hash('sha256', $plain)]);
+
+        return $plain;
     }
 
     public function isAdmin(): bool

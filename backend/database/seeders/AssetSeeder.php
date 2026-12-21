@@ -24,9 +24,9 @@ class AssetSeeder extends Seeder
             'Direksi' => ['Bambang Sutrisno', 'Maria Gunawan'],
         ];
         $locations = [
-            'IT' => 'Lt. 2 - IT', 'Finance' => 'Lt. 3 - Finance', 'HR' => 'Lt. 3 - HR',
-            'Marketing' => 'Lt. 4 - Marketing', 'Sales' => 'Lt. 4 - Sales',
-            'Operasional' => 'Lt. 1 - Operasional', 'Legal' => 'Lt. 5 - Legal', 'Direksi' => 'Lt. 5 - Direksi',
+            'IT' => 'Headquarter', 'Finance' => 'Headquarter', 'HR' => 'Headquarter',
+            'Marketing' => 'Headquarter', 'Sales' => 'Store & Area',
+            'Operasional' => 'Headquarter', 'Legal' => 'Headquarter', 'Direksi' => 'Headquarter',
         ];
         $issues = [
             'Laptop' => ['Baterai menggembung', 'Layar berkedip', 'Keyboard tidak responsif'],
@@ -82,11 +82,11 @@ class AssetSeeder extends Seeder
                     $row['assigned_to'] = null;
                     $row['department'] = 'IT';
                     $row['location'] = match ($placement) {
-                        'server' => 'Ruang Server',
-                        'ap' => 'Lt. '.$this->between(1, 5).' - Koridor',
-                        'meeting' => $this->pick(['Ruang Meeting A', 'Ruang Meeting B']),
+                        'server' => 'Warehouse',
+                        'ap' => 'Headquarter',
+                        'meeting' => 'Headquarter',
                         'floor' => $locations[$dept = $this->pick(array_keys($locations))],
-                        default => 'Gudang IT',
+                        default => 'Warehouse',
                     };
                     if ($placement === 'floor') {
                         $row['department'] = $dept;
@@ -95,7 +95,7 @@ class AssetSeeder extends Seeder
                         $row['department'] = 'Umum';
                     }
                     if ($row['status'] === 'Perbaikan') {
-                        $row['location'] = 'Ruang Servis IT';
+                        $row['location'] = 'Warehouse';
                     }
                 } else {
                     $roll = $this->rand();
@@ -108,7 +108,7 @@ class AssetSeeder extends Seeder
                     } else {
                         $row['department'] = 'IT';
                         $row['assigned_to'] = null;
-                        $row['location'] = $row['status'] === 'Perbaikan' ? 'Ruang Servis IT' : 'Gudang IT';
+                        $row['location'] = 'Warehouse';
                     }
                 }
 
@@ -207,7 +207,7 @@ class AssetSeeder extends Seeder
             $events[] = [
                 'date' => $today->copy()->subDays($this->between(1, 45))->toDateString(),
                 'type' => 'return',
-                'text' => 'Dikembalikan oleh '.$this->pick($everyone).' ke Gudang IT',
+                'text' => 'Dikembalikan oleh '.$this->pick($everyone).' ke Warehouse',
             ];
         }
         if ($row['status'] === 'Perbaikan') {

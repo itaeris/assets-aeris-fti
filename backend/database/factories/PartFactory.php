@@ -19,7 +19,7 @@ class PartFactory extends Factory
             'category' => fake()->randomElement(['RAM', 'SSD', 'GPU']),
             'spec' => fake()->optional()->sentence(3),
             'quantity' => 5,
-            'location' => 'Gudang IT',
+            'location' => 'Warehouse',
             'notes' => null,
         ];
     }

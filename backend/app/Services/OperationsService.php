@@ -293,7 +293,7 @@ class OperationsService
                 'condition' => $data['condition_in'],
                 'assigned_to' => null,
                 'employee_id' => null,
-                'location' => 'Gudang IT',
+                'location' => 'Warehouse',
             ]);
 
             $this->record($asset, 'return', 'Dikembalikan ke Stock Laptop');
@@ -345,7 +345,7 @@ class OperationsService
                 'status' => 'Tersedia',
                 'assigned_to' => null,
                 'employee_id' => null,
-                'location' => 'Gudang IT',
+                'location' => 'Warehouse',
             ]);
 
             $handover->update(['returned_to_stock' => true]);

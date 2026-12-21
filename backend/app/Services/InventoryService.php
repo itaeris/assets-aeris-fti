@@ -35,7 +35,7 @@ class InventoryService
                 'statuses' => AssetCatalog::STATUSES,
                 'conditions' => AssetCatalog::CONDITIONS,
                 'departments' => AssetCatalog::DEPARTMENTS,
-                'locations' => Asset::query()->distinct()->orderBy('location')->pluck('location')->all(),
+                'locations' => AssetCatalog::LOCATIONS,
             ];
         });
     }
@@ -172,7 +172,7 @@ class InventoryService
             'condition' => $data['condition'] ?? 'Baik',
             'department' => $data['department'] ?? 'IT',
             'assigned_to' => $assigned ? $data['assigned_to'] : null,
-            'location' => filled($data['location'] ?? null) ? $data['location'] : 'Gudang IT',
+            'location' => filled($data['location'] ?? null) ? $data['location'] : 'Warehouse',
             'purchase_date' => $data['purchase_date'],
             'price' => (int) $data['price'],
             'warranty_end' => filled($data['warranty_end'] ?? null) ? $data['warranty_end'] : null,

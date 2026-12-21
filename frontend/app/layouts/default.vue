@@ -29,7 +29,7 @@ const profileItems = computed(() => [[
     <UDashboardSidebar collapsible resizable :default-size="260" :min-size="220" :max-size="320" :ui="{ root: 'border-0 bg-transparent' }">
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex items-center gap-2 font-semibold">
-          <span class="flex size-8 items-center justify-center rounded-lg bg-primary text-inverted">
+          <span class="flex size-8 items-center justify-center rounded-lg bg-[#1c1917] text-white">
             <UIcon name="i-lucide-hard-drive" class="size-4" />
           </span>
           <span

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Part;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
+use App\Support\AssetCatalog;
 use App\Support\OperationsCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -72,7 +73,7 @@ class PartController extends Controller
             'category' => ['required', Rule::in(OperationsCatalog::PART_CATEGORIES)],
             'spec' => ['nullable', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:0'],
-            'location' => ['nullable', 'string', 'max:120'],
+            'location' => ['nullable', Rule::in(AssetCatalog::LOCATIONS)],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
     }

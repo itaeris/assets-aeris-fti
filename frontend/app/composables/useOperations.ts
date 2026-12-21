@@ -31,3 +31,9 @@ export function useOperations() {
 export const departments = ['IT', 'Finance', 'HR', 'Marketing', 'Sales', 'Operasional', 'Legal', 'Direksi', 'Umum']
 export const conditions = ['Baik', 'Cukup', 'Buruk']
 export const partCategories = ['RAM', 'SSD', 'HDD', 'GPU', 'Baterai', 'Keyboard', 'Layar', 'Charger', 'Lainnya']
+export const locations = ['Headquarter', 'Warehouse', 'Store & Area']
+
+export function locationItems(current?: string | null) {
+  if (current && !locations.includes(current)) return [current, ...locations]
+  return locations
+}

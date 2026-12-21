@@ -44,8 +44,10 @@ export function useAuth() {
         headers: { Authorization: `Bearer ${current}` }
       })
       return user.value
-    } catch {
-      clearSession()
+    } catch (err: unknown) {
+      const status = (err as { statusCode?: number, status?: number }).statusCode
+        ?? (err as { status?: number }).status
+      if (status === 401) clearSession()
       return null
     }
   }

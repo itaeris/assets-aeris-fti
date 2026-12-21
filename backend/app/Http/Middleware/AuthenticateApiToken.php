@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\User;
+use App\Models\ApiToken;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,12 +17,14 @@ class AuthenticateApiToken
             return response()->json(['message' => 'Silakan masuk terlebih dahulu.'], 401);
         }
 
-        $user = User::query()
-            ->where('api_token', hash('sha256', $token))
-            ->where('is_active', true)
+        $access = ApiToken::query()
+            ->with('user')
+            ->where('token', hash('sha256', $token))
             ->first();
 
-        if (! $user) {
+        $user = $access?->user;
+
+        if (! $user || ! $user->is_active) {
             return response()->json(['message' => 'Sesi tidak valid. Silakan masuk lagi.'], 401);
         }
 

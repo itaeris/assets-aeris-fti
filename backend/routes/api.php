@@ -46,6 +46,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::get('/maintenance-jobs', [MaintenanceJobController::class, 'index']);
 
         Route::get('/stock-laptops', [StockLaptopController::class, 'index']);
+        Route::get('/stock-laptops/{barcode}', [StockLaptopController::class, 'show'])->where('barcode', '[A-Za-z0-9._-]+');
         Route::delete('/stock-laptops/{asset}', [StockLaptopController::class, 'destroy']);
 
         Route::get('/hardware-assets', [HardwareAssetController::class, 'index']);

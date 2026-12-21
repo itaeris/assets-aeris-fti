@@ -16,6 +16,12 @@ class AssetCatalog
         'IT', 'Finance', 'HR', 'Marketing', 'Sales', 'Operasional', 'Legal', 'Direksi', 'Umum',
     ];
 
+    public const LOCATIONS = [
+        'Headquarter',
+        'Warehouse',
+        'Store & Area',
+    ];
+
     public const SORTS = [
         'code', 'name', 'category', 'status', 'assigned_to', 'purchase_date', 'price', 'warranty_end',
     ];
