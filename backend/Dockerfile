@@ -25,7 +25,7 @@ RUN apt-get update \
         libonig-dev \
         libxml2-dev \
         unzip \
-    && docker-php-ext-install -j$(nproc) pdo_mysql mbstring zip bcmath opcache \
+    && docker-php-ext-install pdo_mysql mbstring zip bcmath \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=vendor /app /var/www/html
