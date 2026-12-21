@@ -168,7 +168,9 @@ jobs:
 
             docker exec "$BACKEND_CONTAINER" php artisan db:seed --class=Database\\Seeders\\CurrentDataSeeder --force
 
-            sudo tee /etc/nginx/sites-available/space-asset.conf >/dev/null <<'NGINX'
+            mkdir -p /opt/space-asset/nginx
+
+            cat > /opt/space-asset/nginx/space-asset.conf <<'NGINX'
             upstream space_asset_frontend {
                 server 127.0.0.1:2444;
             }
@@ -226,7 +228,85 @@ jobs:
             }
             NGINX
 
-            sudo ln -sfn /etc/nginx/sites-available/space-asset.conf /etc/nginx/sites-enabled/space-asset.conf
-            sudo nginx -t
-            sudo systemctl reload nginx
+            sed \
+              -e 's/127.0.0.1:2444/space_asset_frontend_app:3000/' \
+              -e 's/127.0.0.1:2445/space_asset_backend_app:80/' \
+              /opt/space-asset/nginx/space-asset.conf > /opt/space-asset/nginx/space-asset.docker.conf
+
+            reload_host_nginx() {
+              if command -v nginx >/dev/null 2>&1; then
+                sudo nginx -t
+                if command -v systemctl >/dev/null 2>&1 && systemctl list-unit-files nginx.service >/dev/null 2>&1; then
+                  sudo systemctl reload nginx
+                else
+                  sudo nginx -s reload
+                fi
+              fi
+            }
+
+            install_host_nginx() {
+              if [ -d /etc/nginx/sites-available ]; then
+                sudo mkdir -p /etc/nginx/sites-enabled
+                sudo cp /opt/space-asset/nginx/space-asset.conf /etc/nginx/sites-available/space-asset.conf
+                sudo ln -sfn /etc/nginx/sites-available/space-asset.conf /etc/nginx/sites-enabled/space-asset.conf
+                reload_host_nginx
+                return 0
+              fi
+
+              if [ -d /etc/nginx/conf.d ]; then
+                sudo cp /opt/space-asset/nginx/space-asset.conf /etc/nginx/conf.d/space-asset.conf
+                reload_host_nginx
+                return 0
+              fi
+
+              if [ -d /www/server/panel/vhost/nginx ]; then
+                sudo cp /opt/space-asset/nginx/space-asset.conf /www/server/panel/vhost/nginx/space-asset.conf
+                reload_host_nginx
+                return 0
+              fi
+
+              if [ -d /etc/nginx ]; then
+                sudo mkdir -p /etc/nginx/conf.d
+                sudo cp /opt/space-asset/nginx/space-asset.conf /etc/nginx/conf.d/space-asset.conf
+                reload_host_nginx
+                return 0
+              fi
+
+              return 1
+            }
+
+            install_docker_nginx() {
+              nginx_container=$(docker ps --format '{{.Names}} {{.Image}}' | awk 'tolower($0) ~ /nginx/ { print $1; exit }')
+              if [ -z "$nginx_container" ]; then
+                return 1
+              fi
+
+              docker network connect "$NETWORK" "$nginx_container" >/dev/null 2>&1 || true
+
+              if docker exec "$nginx_container" test -d /etc/nginx/conf.d; then
+                docker cp /opt/space-asset/nginx/space-asset.docker.conf "${nginx_container}:/etc/nginx/conf.d/space-asset.conf"
+              elif docker exec "$nginx_container" test -d /etc/nginx/sites-available; then
+                docker cp /opt/space-asset/nginx/space-asset.docker.conf "${nginx_container}:/etc/nginx/sites-available/space-asset.conf"
+                docker exec "$nginx_container" ln -sfn /etc/nginx/sites-available/space-asset.conf /etc/nginx/sites-enabled/space-asset.conf
+              else
+                return 1
+              fi
+
+              docker exec "$nginx_container" nginx -t
+              docker exec "$nginx_container" nginx -s reload
+              return 0
+            }
+
+            if install_host_nginx; then
+              echo "Nginx host configuration updated"
+            elif install_docker_nginx; then
+              echo "Nginx container configuration updated"
+            else
+              echo "Nginx was not found on the host or in Docker."
+              echo "App containers are running on ports 2444 and 2445."
+              ls -la /etc/nginx || true
+              docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}' || true
+              exit 1
+            fi
+
             docker logout >/dev/null 2>&1 || true
