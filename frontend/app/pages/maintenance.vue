@@ -38,7 +38,7 @@ const tone: Record<string, 'warning' | 'error' | 'success'> = {
   Selesai: 'success'
 }
 
-useSeoMeta({ title: 'Maintenance · AsetIT' })
+useSeoMeta({ title: 'Maintenance · Space Asset' })
 </script>
 
 <template>

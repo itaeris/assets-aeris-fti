@@ -3,7 +3,7 @@ const { createAsset } = useInventory()
 const ready = ref(false)
 
 useSeoMeta({
-  title: 'Data Aset · AsetIT',
+  title: 'Data Aset · Space Asset',
   description: 'Daftar inventaris perangkat keras kantor'
 })
 </script>
@@ -16,7 +16,7 @@ useSeoMeta({
       <div>
         <p class="text-xs text-dimmed">Beranda / Data Aset</p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Data Aset</h1>
-        <p class="mt-1 text-sm text-muted">Kelola inventaris perangkat keras. Data awal diisi seeder contoh.</p>
+        <p class="mt-1 text-sm text-muted">Kelola inventaris perangkat keras kantor.</p>
       </div>
       <UButton icon="i-lucide-plus" label="Tambah Aset" @click="createAsset" />
     </div>

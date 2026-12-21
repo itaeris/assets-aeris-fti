@@ -112,10 +112,10 @@ async function submit() {
           <UInput v-model="form.location" class="w-full" placeholder="cth. Lt. 3 - Finance" />
         </UFormField>
         <UFormField label="Tanggal Beli" required>
-          <UInput v-model="form.purchase_date" type="date" class="w-full" />
+          <AppDatePicker v-model="form.purchase_date" />
         </UFormField>
         <UFormField label="Garansi Berakhir">
-          <UInput v-model="form.warranty_end" type="date" class="w-full" />
+          <AppDatePicker v-model="form.warranty_end" clearable placeholder="Opsional" />
         </UFormField>
         <p v-if="error" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ error }}</p>
       </form>

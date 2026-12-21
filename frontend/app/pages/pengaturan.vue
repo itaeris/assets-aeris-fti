@@ -41,7 +41,7 @@ async function submit() {
   }
 }
 
-useSeoMeta({ title: 'Pengaturan · AsetIT' })
+useSeoMeta({ title: 'Pengaturan · Space Asset' })
 </script>
 
 <template>

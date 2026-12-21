@@ -46,7 +46,7 @@ const profileItems = [[{
             class="overflow-hidden leading-tight whitespace-nowrap transition-[max-width,opacity] duration-300 ease-out"
             :class="collapsed ? 'max-w-0 opacity-0' : 'max-w-40 opacity-100'"
           >
-            <span class="block text-sm">AsetIT</span>
+            <span class="block text-sm">Space Asset</span>
             <span class="block text-xs font-normal text-dimmed">Inventaris Hardware</span>
           </span>
         </NuxtLink>
@@ -60,7 +60,7 @@ const profileItems = [[{
 
     <UDashboardPanel :ui="{ root: 'm-2 min-h-0 flex-1 overflow-hidden rounded-2xl bg-default shadow-sm sm:m-3 sm:rounded-3xl', body: 'overflow-hidden p-0' }">
       <template #header>
-        <UDashboardNavbar title="Aset IT Hardware">
+        <UDashboardNavbar title="Space Asset">
           <template #leading>
             <UDashboardSidebarCollapse />
           </template>

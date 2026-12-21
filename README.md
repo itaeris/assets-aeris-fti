@@ -1,4 +1,4 @@
-# AsetIT
+# Space Asset
 
 Dashboard manajemen inventaris perangkat keras IT kantor. Backend memakai Laravel, frontend memakai Nuxt dengan Nuxt UI dan Tailwind CSS.
 

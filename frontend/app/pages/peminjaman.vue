@@ -39,7 +39,7 @@ const tone: Record<string, 'primary' | 'success' | 'error'> = {
   Terlambat: 'error'
 }
 
-useSeoMeta({ title: 'Peminjaman · AsetIT' })
+useSeoMeta({ title: 'Peminjaman · Space Asset' })
 </script>
 
 <template>

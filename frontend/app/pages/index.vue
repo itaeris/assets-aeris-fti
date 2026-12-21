@@ -9,7 +9,7 @@ const today = useState('dashboard-today', () => new Date().toLocaleDateString('i
 }))
 const year = useState('dashboard-year', () => new Date().getFullYear())
 
-useSeoMeta({ title: 'Dashboard · AsetIT', description: 'Manajemen aset inventaris IT hardware kantor' })
+useSeoMeta({ title: 'Dashboard · Space Asset', description: 'Manajemen aset inventaris IT hardware kantor' })
 </script>
 
 <template>
@@ -22,7 +22,7 @@ useSeoMeta({ title: 'Dashboard · AsetIT', description: 'Manajemen aset inventar
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p class="text-xs text-dimmed">Beranda / Dashboard</p>
-          <h1 class="mt-1 text-2xl font-bold tracking-tight">Dashboard Aset IT Hardware</h1>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight">Dashboard Space Asset</h1>
           <p class="mt-1 text-sm text-muted">Ringkasan inventaris perangkat keras kantor · diperbarui {{ today }}</p>
         </div>
         <div class="flex gap-2">
@@ -41,6 +41,6 @@ useSeoMeta({ title: 'Dashboard · AsetIT', description: 'Manajemen aset inventar
       <AssetTable />
     </template>
 
-    <p class="pb-2 text-center text-xs text-dimmed">© {{ year }} PT Contoh Nusantara · AsetIT</p>
+    <p class="pb-2 text-center text-xs text-dimmed">© {{ year }} PT Contoh Nusantara · Space Asset</p>
   </div>
 </template>

@@ -3,7 +3,7 @@ import { rupiah, rupiahShort } from '~/utils/format'
 
 const { data: dashboard, error } = useDashboardData()
 
-useSeoMeta({ title: 'Laporan · AsetIT' })
+useSeoMeta({ title: 'Laporan · Space Asset' })
 </script>
 
 <template>
@@ -35,7 +35,7 @@ useSeoMeta({ title: 'Laporan · AsetIT' })
         <div>
           <p class="text-xs text-dimmed">Beranda / Laporan</p>
           <h1 class="mt-1 text-2xl font-bold tracking-tight">Laporan</h1>
-          <p class="mt-1 text-sm text-muted">Ringkasan nilai, kategori, dan kondisi inventaris dari data seeder.</p>
+          <p class="mt-1 text-sm text-muted">Ringkasan nilai, kategori, dan kondisi inventaris.</p>
         </div>
         <UButton to="/data-aset" color="neutral" variant="outline" icon="i-lucide-table" label="Lihat data aset" />
       </div>
