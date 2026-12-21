@@ -12,6 +12,9 @@ export interface Asset {
   category: string
   brand: string
   specs?: string | null
+  processor?: string | null
+  ram?: string | null
+  storage?: string | null
   serial: string
   status: string
   placement?: string

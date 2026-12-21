@@ -22,8 +22,8 @@ const completeForm = reactive({
   condition: 'Baik'
 })
 
-const { data, status } = useFetch<{ data: Repair[] }>(`${apiBase}/repairs`, { lazy: true, server: false, query: { scope: 'open' }, watch: [version] })
-const { data: stock } = useFetch<Page<Asset>>(`${apiBase}/assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
+const { data, status } = useApiFetch<{ data: Repair[] }>(`${apiBase}/repairs`, { lazy: true, server: false, query: { scope: 'open' }, watch: [version] })
+const { data: stock } = useApiFetch<Page<Asset>>(`${apiBase}/assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
 const assetItems = computed(() => (stock.value?.data ?? []).filter(asset => asset.placement !== 'repair').map(asset => ({ label: `${asset.name} · ${asset.code}`, value: asset.id })))
 
 async function save() {
@@ -47,7 +47,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

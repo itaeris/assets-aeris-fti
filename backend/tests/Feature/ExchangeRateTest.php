@@ -11,6 +11,12 @@ class ExchangeRateTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsAdmin();
+    }
+
     public function test_usd_to_idr_rate_is_returned_from_live_provider(): void
     {
         Http::preventStrayRequests();

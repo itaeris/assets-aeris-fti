@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -21,7 +20,7 @@ class PasswordController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak sama.',
         ]);
 
-        $user = User::query()->where('email', 'andi.pratama@asetit.local')->first();
+        $user = $request->user();
 
         if (! $user || ! Hash::check($data['current_password'], $user->password)) {
             throw ValidationException::withMessages([

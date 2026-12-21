@@ -11,7 +11,7 @@ const today = useState('dashboard-today', () => new Date().toLocaleDateString('i
 }))
 const year = useState('dashboard-year', () => new Date().getFullYear())
 
-const { data: overview, error } = useFetch<Overview>(`${apiBase}/overview`, {
+const { data: overview, error } = useApiFetch<Overview>(`${apiBase}/overview`, {
   lazy: true,
   server: false,
   watch: [version]

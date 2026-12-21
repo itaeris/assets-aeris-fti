@@ -17,7 +17,9 @@ function blank() {
     name: '',
     category: 'Laptop',
     brand: '',
-    specs: '',
+    processor: '',
+    ram: '',
+    storage: '',
     barcode: '',
     serial: '',
     price: 0,
@@ -42,7 +44,9 @@ watch(formOpen, (open) => {
         name: asset.name,
         category: asset.category,
         brand: asset.brand,
-        specs: asset.specs ?? '',
+        processor: asset.processor ?? '',
+        ram: asset.ram ?? '',
+        storage: asset.storage ?? '',
         barcode: asset.barcode ?? '',
         serial: asset.serial,
         price: asset.price,
@@ -63,9 +67,9 @@ async function submit() {
   saving.value = true
   error.value = ''
   try {
-    const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, specs: form.specs || null, barcode: form.barcode || null }
+    const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, ram: form.ram || null, storage: form.storage || null, barcode: form.barcode || null }
     const id = editing.value?.id
-    await $fetch(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
+    await apiFetch(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
       method: id ? 'PUT' : 'POST',
       body
     })
@@ -94,8 +98,14 @@ async function submit() {
         <UFormField label="Merek" required>
           <UInput v-model="form.brand" class="w-full" />
         </UFormField>
-        <UFormField label="Spesifikasi" class="sm:col-span-2">
-          <UInput v-model="form.specs" class="w-full" placeholder="cth. i5, 16GB RAM, 512GB SSD" />
+        <UFormField label="Prosesor">
+          <UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" />
+        </UFormField>
+        <UFormField label="RAM">
+          <UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" />
+        </UFormField>
+        <UFormField label="Storage" class="sm:col-span-2">
+          <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
         </UFormField>
         <UFormField label="Barcode">
           <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Kosongkan untuk memakai kode aset" />

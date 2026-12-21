@@ -6,7 +6,7 @@ const { apiBase, version, send, toast } = useOperations()
 const { createAsset } = useInventory()
 const search = ref('')
 
-const { data, status } = useFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
+const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
   lazy: true,
   server: false,
   query: computed(() => ({ search: search.value || undefined, per_page: 50 })),
@@ -22,7 +22,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

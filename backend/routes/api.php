@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HardwareAssetController;
@@ -15,61 +16,78 @@ use App\Http\Controllers\RepairController;
 use App\Http\Controllers\StockLaptopController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TrashController;
+use App\Http\Controllers\UserController;
+use App\Http\Middleware\AuthenticateApiToken;
+use App\Http\Middleware\EnsureMenuAccess;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/meta', [AssetController::class, 'meta']);
-Route::get('/dashboard', [AssetController::class, 'dashboard']);
-Route::get('/overview', OverviewController::class);
-Route::get('/assets/export', [AssetController::class, 'export']);
-Route::get('/assets', [AssetController::class, 'index']);
-Route::post('/assets', [AssetController::class, 'store']);
-Route::get('/assets/{asset}', [AssetController::class, 'show']);
-Route::put('/assets/{asset}', [AssetController::class, 'update']);
-Route::get('/loans', [LoanController::class, 'index']);
-Route::get('/maintenance-jobs', [MaintenanceJobController::class, 'index']);
-Route::put('/password', [PasswordController::class, 'update']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-Route::get('/stock-laptops', [StockLaptopController::class, 'index']);
-Route::delete('/stock-laptops/{asset}', [StockLaptopController::class, 'destroy']);
+Route::middleware([AuthenticateApiToken::class])->group(function () {
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::put('/password', [PasswordController::class, 'update']);
 
-Route::get('/hardware-assets', [HardwareAssetController::class, 'index']);
-Route::put('/hardware-assets/{asset}', [HardwareAssetController::class, 'update']);
-Route::put('/hardware-assets/{asset}/barcode', [HardwareAssetController::class, 'updateBarcode']);
-Route::delete('/hardware-assets/{asset}', [HardwareAssetController::class, 'destroy']);
+    Route::get('/users', [UserController::class, 'index']);
+    Route::post('/users', [UserController::class, 'store']);
+    Route::put('/users/{user}', [UserController::class, 'update']);
+    Route::delete('/users/{user}', [UserController::class, 'destroy']);
 
-Route::get('/parts', [PartController::class, 'index']);
-Route::post('/parts', [PartController::class, 'store']);
-Route::put('/parts/{part}', [PartController::class, 'update']);
-Route::delete('/parts/{part}', [PartController::class, 'destroy']);
+    Route::middleware([EnsureMenuAccess::class])->group(function () {
+        Route::get('/meta', [AssetController::class, 'meta']);
+        Route::get('/dashboard', [AssetController::class, 'dashboard']);
+        Route::get('/overview', OverviewController::class);
+        Route::get('/assets/export', [AssetController::class, 'export']);
+        Route::get('/assets', [AssetController::class, 'index']);
+        Route::post('/assets', [AssetController::class, 'store']);
+        Route::get('/assets/{asset}', [AssetController::class, 'show']);
+        Route::put('/assets/{asset}', [AssetController::class, 'update']);
+        Route::get('/loans', [LoanController::class, 'index']);
+        Route::get('/maintenance-jobs', [MaintenanceJobController::class, 'index']);
 
-Route::get('/part-installations', [PartInstallationController::class, 'index']);
-Route::post('/part-installations', [PartInstallationController::class, 'store']);
-Route::delete('/part-installations/{partInstallation}', [PartInstallationController::class, 'destroy']);
+        Route::get('/stock-laptops', [StockLaptopController::class, 'index']);
+        Route::delete('/stock-laptops/{asset}', [StockLaptopController::class, 'destroy']);
 
-Route::get('/exchange-rates/usd-idr', ExchangeRateController::class);
-Route::get('/subscriptions', [SubscriptionController::class, 'index']);
-Route::post('/subscriptions', [SubscriptionController::class, 'store']);
-Route::put('/subscriptions/{subscription}', [SubscriptionController::class, 'update']);
-Route::delete('/subscriptions/{subscription}', [SubscriptionController::class, 'destroy']);
-Route::post('/subscriptions/{subscription}/payments', [SubscriptionController::class, 'pay']);
-Route::post('/subscriptions/{subscription}/decision', [SubscriptionController::class, 'decide']);
-Route::post('/subscriptions/{subscription}/discontinue', [SubscriptionController::class, 'discontinue']);
-Route::post('/subscriptions/{subscription}/reactivate', [SubscriptionController::class, 'reactivate']);
+        Route::get('/hardware-assets', [HardwareAssetController::class, 'index']);
+        Route::put('/hardware-assets/{asset}', [HardwareAssetController::class, 'update']);
+        Route::put('/hardware-assets/{asset}/barcode', [HardwareAssetController::class, 'updateBarcode']);
+        Route::delete('/hardware-assets/{asset}', [HardwareAssetController::class, 'destroy']);
 
-Route::get('/repairs', [RepairController::class, 'index']);
-Route::post('/repairs', [RepairController::class, 'store']);
-Route::post('/repairs/{repair}/complete', [RepairController::class, 'complete']);
-Route::delete('/repairs/{repair}', [RepairController::class, 'destroy']);
+        Route::get('/parts', [PartController::class, 'index']);
+        Route::post('/parts', [PartController::class, 'store']);
+        Route::put('/parts/{part}', [PartController::class, 'update']);
+        Route::delete('/parts/{part}', [PartController::class, 'destroy']);
 
-Route::get('/rentals', [RentalController::class, 'index']);
-Route::post('/rentals', [RentalController::class, 'store']);
-Route::post('/rentals/{rental}/return', [RentalController::class, 'giveBack']);
-Route::delete('/rentals/{rental}', [RentalController::class, 'destroy']);
+        Route::get('/part-installations', [PartInstallationController::class, 'index']);
+        Route::post('/part-installations', [PartInstallationController::class, 'store']);
+        Route::delete('/part-installations/{partInstallation}', [PartInstallationController::class, 'destroy']);
 
-Route::get('/handovers', [HandoverController::class, 'index']);
-Route::post('/handovers', [HandoverController::class, 'store']);
-Route::post('/handovers/{handover}/stock', [HandoverController::class, 'toStock']);
-Route::delete('/handovers/{handover}', [HandoverController::class, 'destroy']);
+        Route::get('/exchange-rates/usd-idr', ExchangeRateController::class);
+        Route::get('/subscriptions', [SubscriptionController::class, 'index']);
+        Route::post('/subscriptions', [SubscriptionController::class, 'store']);
+        Route::put('/subscriptions/{subscription}', [SubscriptionController::class, 'update']);
+        Route::delete('/subscriptions/{subscription}', [SubscriptionController::class, 'destroy']);
+        Route::post('/subscriptions/{subscription}/payments', [SubscriptionController::class, 'pay']);
+        Route::post('/subscriptions/{subscription}/decision', [SubscriptionController::class, 'decide']);
+        Route::post('/subscriptions/{subscription}/discontinue', [SubscriptionController::class, 'discontinue']);
+        Route::post('/subscriptions/{subscription}/reactivate', [SubscriptionController::class, 'reactivate']);
 
-Route::get('/trash', [TrashController::class, 'index']);
-Route::post('/trash/restore', [TrashController::class, 'restore']);
+        Route::get('/repairs', [RepairController::class, 'index']);
+        Route::post('/repairs', [RepairController::class, 'store']);
+        Route::post('/repairs/{repair}/complete', [RepairController::class, 'complete']);
+        Route::delete('/repairs/{repair}', [RepairController::class, 'destroy']);
+
+        Route::get('/rentals', [RentalController::class, 'index']);
+        Route::post('/rentals', [RentalController::class, 'store']);
+        Route::post('/rentals/{rental}/return', [RentalController::class, 'giveBack']);
+        Route::delete('/rentals/{rental}', [RentalController::class, 'destroy']);
+
+        Route::get('/handovers', [HandoverController::class, 'index']);
+        Route::post('/handovers', [HandoverController::class, 'store']);
+        Route::post('/handovers/{handover}/stock', [HandoverController::class, 'toStock']);
+        Route::delete('/handovers/{handover}', [HandoverController::class, 'destroy']);
+
+        Route::get('/trash', [TrashController::class, 'index']);
+        Route::post('/trash/restore', [TrashController::class, 'restore']);
+    });
+});

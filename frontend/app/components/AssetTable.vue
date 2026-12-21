@@ -36,7 +36,7 @@ const query = computed(() => ({
 
 const emit = defineEmits<{ loaded: [] }>()
 
-const { data: table, status: tableStatus } = useFetch<Page<Asset>>(`${config.public.apiBase}/assets`, {
+const { data: table, status: tableStatus } = useApiFetch<Page<Asset>>(`${config.public.apiBase}/assets`, {
   lazy: true,
   server: false,
   query,

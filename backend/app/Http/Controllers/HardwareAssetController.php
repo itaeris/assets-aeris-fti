@@ -27,7 +27,9 @@ class HardwareAssetController extends Controller
             'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
             'location' => ['nullable', 'string', 'max:120'],
             'condition' => ['required', Rule::in(AssetCatalog::CONDITIONS)],
-            'specs' => ['nullable', 'string', 'max:500'],
+            'processor' => ['nullable', 'string', 'max:120'],
+            'ram' => ['nullable', 'string', 'max:64'],
+            'storage' => ['nullable', 'string', 'max:64'],
             'barcode' => ['nullable', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
         ]);
 

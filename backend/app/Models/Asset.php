@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 #[Fillable([
-    'code', 'barcode', 'name', 'category', 'brand', 'specs', 'serial', 'status', 'placement', 'condition',
+    'code', 'barcode', 'name', 'category', 'brand', 'specs', 'processor', 'ram', 'storage', 'serial', 'status', 'placement', 'condition',
     'department', 'assigned_to', 'employee_id', 'location', 'purchase_date', 'price',
     'warranty_end', 'last_maintenance',
 ])]
@@ -63,5 +63,23 @@ class Asset extends Model
     public function isUnderWarranty(): bool
     {
         return $this->warranty_end !== null && $this->warranty_end->gte(today());
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function specSummary(array $data, ?string $fallback = null): ?string
+    {
+        $parts = array_values(array_filter([
+            $data['processor'] ?? null,
+            $data['ram'] ?? null,
+            $data['storage'] ?? null,
+        ], fn ($value) => filled($value)));
+
+        if ($parts === []) {
+            return filled($data['specs'] ?? null) ? (string) $data['specs'] : $fallback;
+        }
+
+        return implode(', ', $parts);
     }
 }

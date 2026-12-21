@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { Asset, Page } from '~/types/inventory'
+import { assetSpecs } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const search = ref('')
 const editing = ref<Asset | null>(null)
 const barcodeAsset = ref<Asset | null>(null)
-const form = reactive({ assigned_to: '', department: 'IT', location: '', condition: 'Baik', specs: '', barcode: '' })
+const form = reactive({ assigned_to: '', department: 'IT', location: '', condition: 'Baik', processor: '', ram: '', storage: '', barcode: '' })
 const barcode = ref('')
 
-const { data, status } = useFetch<Page<Asset>>(`${apiBase}/hardware-assets`, {
+const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/hardware-assets`, {
   lazy: true,
   server: false,
   query: computed(() => ({ search: search.value || undefined, per_page: 50 })),
@@ -22,7 +23,9 @@ function startEdit(asset: Asset) {
     department: asset.department,
     location: asset.location,
     condition: asset.condition,
-    specs: asset.specs ?? '',
+    processor: asset.processor ?? '',
+    ram: asset.ram ?? '',
+    storage: asset.storage ?? '',
     barcode: asset.barcode || asset.code
   })
 }
@@ -50,7 +53,7 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div>
       <p class="text-xs text-dimmed">Beranda / Hardware Asset</p>
@@ -87,7 +90,7 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
               </td>
               <td class="px-4 py-3">{{ asset.assigned_to }}</td>
               <td class="px-4 py-3">{{ asset.department }}</td>
-              <td class="max-w-48 truncate px-4 py-3 text-muted">{{ asset.specs || '-' }}</td>
+              <td class="max-w-48 truncate px-4 py-3 text-muted">{{ assetSpecs(asset) }}</td>
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
               <td class="px-4 py-3 text-right">
@@ -108,7 +111,9 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
           <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
           <UFormField label="Lokasi"><UInput v-model="form.location" class="w-full" /></UFormField>
           <UFormField label="Kondisi"><USelect v-model="form.condition" :items="conditions" class="w-full" /></UFormField>
-          <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.specs" class="w-full" /></UFormField>
+          <UFormField label="Prosesor"><UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" /></UFormField>
+          <UFormField label="RAM"><UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" /></UFormField>
+          <UFormField label="Storage" class="sm:col-span-2"><UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" /></UFormField>
           <UFormField label="Barcode" class="sm:col-span-2"><UInput v-model="form.barcode" class="w-full font-mono" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="editing = null" />

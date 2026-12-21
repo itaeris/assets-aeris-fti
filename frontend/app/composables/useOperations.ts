@@ -11,7 +11,7 @@ export function useOperations() {
 
   async function send<T>(path: string, options: { method?: string, body?: unknown } = {}) {
     try {
-      const result = await $fetch<T>(`${config.public.apiBase}${path}`, {
+      const result = await apiFetch<T>(`${config.public.apiBase}${path}`, {
         method: (options.method ?? 'GET') as 'GET' | 'POST' | 'PUT' | 'DELETE',
         body: options.body
       })

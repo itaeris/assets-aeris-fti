@@ -3,7 +3,7 @@ import type { Repair } from '~/types/operations'
 import { formatDate, rupiah } from '~/utils/format'
 
 const { apiBase, version } = useOperations()
-const { data, status } = useFetch<{ data: Repair[] }>(`${apiBase}/repairs`, {
+const { data, status } = useApiFetch<{ data: Repair[] }>(`${apiBase}/repairs`, {
   lazy: true,
   server: false,
   query: { scope: 'completed' },
@@ -14,7 +14,7 @@ useSeoMeta({ title: 'Complete Repaired · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div>
       <p class="text-xs text-dimmed">Beranda / Complete Repaired</p>

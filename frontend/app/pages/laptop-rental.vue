@@ -19,7 +19,7 @@ const returnForm = reactive({
   notes: ''
 })
 
-const { data, status } = useFetch<{
+const { data, status } = useApiFetch<{
   data: Rental[]
   available: { id: number, code: string, name: string, condition: string }[]
 }>(`${apiBase}/rentals`, { lazy: true, server: false, watch: [version] })
@@ -47,7 +47,7 @@ useSeoMeta({ title: 'Laptop Rental · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

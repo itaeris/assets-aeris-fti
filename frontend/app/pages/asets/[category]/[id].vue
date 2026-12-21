@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { Asset } from '~/types/inventory'
-import { activityIcon, ageLabel, categoryIcon, categorySlug, formatDate, relativeDay, rupiah, statusColor } from '~/utils/format'
+import { activityIcon, ageLabel, assetSpecs, categoryIcon, categorySlug, formatDate, relativeDay, rupiah, statusColor } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
 const toast = useToast()
 const { editAsset } = useInventory()
 
-const { data: asset, error } = useFetch<Asset>(
+const { data: asset, error } = useApiFetch<Asset>(
   () => `${config.public.apiBase}/assets/${route.params.id}`,
   {
     lazy: true,
@@ -122,6 +122,10 @@ function qr(text: string) {
           <dl class="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
             <div><dt class="text-xs text-dimmed">Kategori</dt><dd class="font-medium">{{ asset.category }}</dd></div>
             <div><dt class="text-xs text-dimmed">Merek</dt><dd class="font-medium">{{ asset.brand }}</dd></div>
+            <div><dt class="text-xs text-dimmed">Prosesor</dt><dd class="font-medium">{{ asset.processor || '-' }}</dd></div>
+            <div><dt class="text-xs text-dimmed">RAM</dt><dd class="font-medium">{{ asset.ram || '-' }}</dd></div>
+            <div><dt class="text-xs text-dimmed">Storage</dt><dd class="font-medium">{{ asset.storage || '-' }}</dd></div>
+            <div v-if="!asset.processor && !asset.ram && !asset.storage"><dt class="text-xs text-dimmed">Spesifikasi</dt><dd class="font-medium">{{ assetSpecs(asset) }}</dd></div>
             <div><dt class="text-xs text-dimmed">Serial</dt><dd class="break-all font-mono font-medium">{{ asset.serial }}</dd></div>
             <div><dt class="text-xs text-dimmed">Departemen</dt><dd class="font-medium">{{ asset.department }}</dd></div>
             <div><dt class="text-xs text-dimmed">Pengguna</dt><dd class="font-medium">{{ asset.assigned_to || 'Belum di-assign' }}</dd></div>

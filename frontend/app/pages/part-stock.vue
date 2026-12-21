@@ -5,9 +5,9 @@ const { apiBase, version, send, toast } = useOperations()
 const search = ref('')
 const open = ref(false)
 const editing = ref<Part | null>(null)
-const form = reactive({ name: '', category: 'RAM', spec: '', quantity: 1, location: 'Gudang IT', notes: '' })
+const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Gudang IT', notes: '' })
 
-const { data, status } = useFetch<{ data: Part[] }>(`${apiBase}/parts`, {
+const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
   lazy: true,
   server: false,
   query: computed(() => ({ search: search.value || undefined })),
@@ -16,13 +16,13 @@ const { data, status } = useFetch<{ data: Part[] }>(`${apiBase}/parts`, {
 
 function startCreate() {
   editing.value = null
-  Object.assign(form, { name: '', category: 'RAM', spec: '', quantity: 1, location: 'Gudang IT', notes: '' })
+  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Gudang IT', notes: '' })
   open.value = true
 }
 
 function startEdit(part: Part) {
   editing.value = part
-  Object.assign(form, { name: part.name, category: part.category, spec: part.spec ?? '', quantity: part.quantity, location: part.location ?? '', notes: part.notes ?? '' })
+  Object.assign(form, { name: part.name, serial: part.serial ?? '', category: part.category, spec: part.spec ?? '', quantity: part.quantity, location: part.location ?? '', notes: part.notes ?? '' })
   open.value = true
 }
 
@@ -42,7 +42,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -56,13 +56,14 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.data.length ?? 0 }} jenis part</p>
-        <UInput v-model="search" icon="i-lucide-search" placeholder="Cari RAM, SSD, GPU..." class="w-full sm:ms-auto sm:w-72" />
+        <UInput v-model="search" icon="i-lucide-search" placeholder="Cari part, serial, kategori..." class="w-full sm:ms-auto sm:w-72" />
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Part</th>
+              <th class="px-4 py-3.5 font-semibold">Serial number</th>
               <th class="px-4 py-3.5 font-semibold">Kategori</th>
               <th class="px-4 py-3.5 font-semibold">Spesifikasi</th>
               <th class="px-4 py-3.5 font-semibold">Qty</th>
@@ -72,13 +73,14 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="6" class="px-4 py-12 text-center text-dimmed">Belum ada suku cadang.</td>
+              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Belum ada suku cadang.</td>
             </tr>
             <tr v-for="part in data?.data" :key="part.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">
                 <div class="font-medium">{{ part.name }}</div>
                 <div class="font-mono text-xs text-dimmed">{{ part.code }}</div>
               </td>
+              <td class="px-4 py-3 font-mono text-xs">{{ part.serial || '-' }}</td>
               <td class="px-4 py-3">{{ part.category }}</td>
               <td class="px-4 py-3 text-muted">{{ part.spec || '-' }}</td>
               <td class="px-4 py-3 font-medium">{{ part.quantity }}</td>
@@ -97,6 +99,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
+          <UFormField label="Serial number" required class="sm:col-span-2"><UInput v-model="form.serial" required class="w-full font-mono" /></UFormField>
           <UFormField label="Kategori"><USelect v-model="form.category" :items="partCategories" class="w-full" /></UFormField>
           <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="0" class="w-full" /></UFormField>
           <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.spec" class="w-full" /></UFormField>

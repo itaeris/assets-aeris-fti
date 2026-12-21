@@ -14,6 +14,7 @@ export interface Part {
   id: number
   code: string
   name: string
+  serial: string | null
   category: string
   spec: string | null
   quantity: number

@@ -14,6 +14,36 @@ class OperationsModulesTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAsAdmin();
+    }
+
+    public function test_asset_stores_processor_ram_and_storage_separately(): void
+    {
+        $this->postJson('/api/assets', [
+            'name' => 'Asus Zenbook 14',
+            'category' => 'Laptop',
+            'brand' => 'ASUS',
+            'processor' => 'Intel Core i5',
+            'ram' => '16GB',
+            'storage' => '512GB SSD',
+            'serial' => 'ZB-001',
+            'price' => 15000000,
+            'status' => 'Tersedia',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'location' => 'Gudang IT',
+            'purchase_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('processor', 'Intel Core i5')
+            ->assertJsonPath('ram', '16GB')
+            ->assertJsonPath('storage', '512GB SSD')
+            ->assertJsonPath('specs', 'Intel Core i5, 16GB, 512GB SSD');
+    }
+
     public function test_overview_returns_summary_counts(): void
     {
         Asset::factory()->create();
@@ -72,6 +102,34 @@ class OperationsModulesTest extends TestCase
 
         $this->assertSame(3, $part->fresh()->quantity);
         $this->assertTrue(PartInstallation::withTrashed()->find($installationId)->trashed());
+    }
+
+    public function test_part_requires_a_unique_serial_number(): void
+    {
+        Part::factory()->create(['serial' => 'HDD-001']);
+
+        $this->postJson('/api/parts', [
+            'name' => 'Hardisk 2TB',
+            'category' => 'HDD',
+            'quantity' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors('serial');
+
+        $this->postJson('/api/parts', [
+            'name' => 'Hardisk 2TB',
+            'serial' => 'HDD-001',
+            'category' => 'HDD',
+            'quantity' => 1,
+        ])->assertUnprocessable()->assertJsonValidationErrors('serial');
+
+        $this->postJson('/api/parts', [
+            'name' => 'Hardisk 2TB',
+            'serial' => 'HDD-2TB-001',
+            'category' => 'HDD',
+            'quantity' => 1,
+            'location' => 'Gudang IT',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('serial', 'HDD-2TB-001');
     }
 
     public function test_warranty_repair_cost_is_zero(): void

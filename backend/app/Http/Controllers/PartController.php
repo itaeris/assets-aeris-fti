@@ -20,6 +20,7 @@ class PartController extends Controller
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhere('serial', 'like', "%{$search}%")
                         ->orWhere('category', 'like', "%{$search}%")
                         ->orWhere('spec', 'like', "%{$search}%");
                 });
@@ -32,14 +33,7 @@ class PartController extends Controller
 
     public function store(Request $request, OperationsService $operations, InventoryService $inventory)
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'category' => ['required', Rule::in(OperationsCatalog::PART_CATEGORIES)],
-            'spec' => ['nullable', 'string', 'max:150'],
-            'quantity' => ['required', 'integer', 'min:0'],
-            'location' => ['nullable', 'string', 'max:120'],
-            'notes' => ['nullable', 'string', 'max:255'],
-        ]);
+        $data = $this->validated($request);
 
         $part = Part::query()->create([
             ...$data,
@@ -53,16 +47,7 @@ class PartController extends Controller
 
     public function update(Request $request, Part $part, InventoryService $inventory)
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'category' => ['required', Rule::in(OperationsCatalog::PART_CATEGORIES)],
-            'spec' => ['nullable', 'string', 'max:150'],
-            'quantity' => ['required', 'integer', 'min:0'],
-            'location' => ['nullable', 'string', 'max:120'],
-            'notes' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $part->update($data);
+        $part->update($this->validated($request, $part));
         $inventory->flush();
 
         return response()->json($part);
@@ -74,5 +59,21 @@ class PartController extends Controller
         $inventory->flush();
 
         return response()->json(['message' => 'Suku cadang dipindahkan ke Trash Bin.']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, ?Part $part = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'serial' => ['required', 'string', 'max:64', Rule::unique('parts', 'serial')->ignore($part)],
+            'category' => ['required', Rule::in(OperationsCatalog::PART_CATEGORIES)],
+            'spec' => ['nullable', 'string', 'max:150'],
+            'quantity' => ['required', 'integer', 'min:0'],
+            'location' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
     }
 }

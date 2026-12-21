@@ -47,7 +47,7 @@ class InventoryService
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
             $query->where(function (Builder $query) use ($search) {
-                foreach (['code', 'name', 'serial', 'brand', 'assigned_to', 'location', 'department', 'category'] as $column) {
+                foreach (['code', 'name', 'serial', 'brand', 'assigned_to', 'location', 'department', 'category', 'processor', 'ram', 'storage', 'specs'] as $column) {
                     $query->orWhere($column, 'like', '%'.$search.'%');
                 }
             });
@@ -84,7 +84,10 @@ class InventoryService
                 ...$this->attributes($data),
                 'code' => $code,
                 'barcode' => $data['barcode'] ?? $code,
-                'specs' => $data['specs'] ?? null,
+                'specs' => Asset::specSummary($data),
+                'processor' => $data['processor'] ?? null,
+                'ram' => $data['ram'] ?? null,
+                'storage' => $data['storage'] ?? null,
                 'placement' => $assigned ? 'assigned' : 'stock',
                 'status' => $data['status'] ?? ($assigned ? 'Dipakai' : 'Tersedia'),
                 'last_maintenance' => $data['purchase_date'],
@@ -111,8 +114,11 @@ class InventoryService
             if (filled($data['barcode'] ?? null)) {
                 $attributes['barcode'] = $data['barcode'];
             }
-            if (filled($data['specs'] ?? null) || array_key_exists('specs', $data)) {
-                $attributes['specs'] = $data['specs'] ?? null;
+            if (array_key_exists('processor', $data) || array_key_exists('ram', $data) || array_key_exists('storage', $data) || array_key_exists('specs', $data)) {
+                $attributes['processor'] = $data['processor'] ?? null;
+                $attributes['ram'] = $data['ram'] ?? null;
+                $attributes['storage'] = $data['storage'] ?? null;
+                $attributes['specs'] = Asset::specSummary($data, $asset->specs);
             }
             if (in_array($asset->placement, ['stock', 'assigned'], true)) {
                 $attributes['placement'] = filled($data['assigned_to'] ?? null) ? 'assigned' : 'stock';
@@ -157,7 +163,10 @@ class InventoryService
             'name' => $data['name'],
             'category' => $data['category'],
             'brand' => $data['brand'],
-            'specs' => $data['specs'] ?? null,
+            'specs' => Asset::specSummary($data),
+            'processor' => $data['processor'] ?? null,
+            'ram' => $data['ram'] ?? null,
+            'storage' => $data['storage'] ?? null,
             'serial' => $data['serial'],
             'status' => $data['status'] ?? ($assigned ? 'Dipakai' : 'Tersedia'),
             'condition' => $data['condition'] ?? 'Baik',

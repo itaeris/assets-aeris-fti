@@ -36,7 +36,7 @@ function methodLabel(method: string | null | undefined) {
   return paymentMethods.find(item => item.value === method)?.label ?? '-'
 }
 
-const { data: rate, refresh: refreshRate } = useFetch<ExchangeRate>(`${apiBase}/exchange-rates/usd-idr`, {
+const { data: rate, refresh: refreshRate } = useApiFetch<ExchangeRate>(`${apiBase}/exchange-rates/usd-idr`, {
   lazy: true,
   server: false
 })
@@ -70,7 +70,7 @@ const tabs = [
   { label: 'Payment History', value: 'history' }
 ]
 
-const { data, status } = useFetch<{
+const { data, status } = useApiFetch<{
   monthly_cost: number
   yearly_cost: number
   exchange_rate?: ExchangeRate

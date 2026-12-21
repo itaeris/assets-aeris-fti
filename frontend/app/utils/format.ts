@@ -34,6 +34,11 @@ export function rupiahShort(value: number) {
   return rupiah.format(value)
 }
 
+export function assetSpecs(asset: { processor?: string | null, ram?: string | null, storage?: string | null, specs?: string | null }) {
+  const parts = [asset.processor, asset.ram, asset.storage].filter(Boolean)
+  return parts.length ? parts.join(', ') : (asset.specs || '-')
+}
+
 export function formatDate(iso: string | null | undefined) {
   if (!iso) return '-'
   const date = iso.includes('T') ? new Date(iso) : new Date(`${iso}T00:00:00`)

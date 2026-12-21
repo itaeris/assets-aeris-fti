@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['code', 'name', 'category', 'spec', 'quantity', 'location', 'notes'])]
+#[Fillable(['code', 'name', 'serial', 'category', 'spec', 'quantity', 'location', 'notes'])]
 class Part extends Model
 {
     use HasFactory, SoftDeletes;

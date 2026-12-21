@@ -1,43 +1,27 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
+import { appMenus } from '~/utils/menus'
 
 const route = useRoute()
+const { user, logout } = useAuth()
 const { data: dashboard } = await useDashboardData()
 
 const attention = computed(() => (dashboard.value?.warranties.length ?? 0) + (dashboard.value?.maintenance.length ?? 0))
-const switching = ref(false)
-let switchTimer: ReturnType<typeof setTimeout> | undefined
+const initials = computed(() => (user.value?.name ?? 'SA').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase())
 
-watch(() => route.path, () => {
-  switching.value = true
-  clearTimeout(switchTimer)
-  switchTimer = setTimeout(() => {
-    switching.value = false
-  }, 450)
-})
+const items = computed<NavigationMenuItem[]>(() => appMenus
+  .filter(item => user.value?.menu_permissions.includes(item.key))
+  .map(item => ({
+    label: item.label,
+    icon: item.icon,
+    to: item.to,
+    active: item.to === '/' ? route.path === '/' : route.path === item.to || route.path.startsWith(`${item.to}/`)
+  })))
 
-const items = computed<NavigationMenuItem[]>(() => [
-  { label: 'Overview Dashboard', icon: 'i-lucide-layout-dashboard', to: '/' },
-  { label: 'Stock Laptop', icon: 'i-lucide-laptop', to: '/stock-laptop' },
-  { label: 'Part Stock', icon: 'i-lucide-cpu', to: '/part-stock' },
-  { label: 'Part History', icon: 'i-lucide-history', to: '/part-history' },
-  { label: 'Hardware Asset', icon: 'i-lucide-monitor-smartphone', to: '/hardware-asset' },
-  { label: 'Subscription & Licenses', icon: 'i-lucide-badge-check', to: '/subscriptions' },
-  { label: 'Repaired Assets', icon: 'i-lucide-wrench', to: '/repaired-assets' },
-  { label: 'Complete Repaired', icon: 'i-lucide-circle-check', to: '/complete-repaired' },
-  { label: 'Laptop Rental', icon: 'i-lucide-arrow-left-right', to: '/laptop-rental' },
-  { label: 'Handover Assets', icon: 'i-lucide-handshake', to: '/handover-assets' },
-  { label: 'Trash Bin', icon: 'i-lucide-trash-2', to: '/trash-bin' }
-].map(item => ({
-  ...item,
-  active: item.to === '/' ? route.path === '/' : route.path === item.to || route.path.startsWith(`${item.to}/`)
-})))
-
-const profileItems = [[{
-  label: 'Settings',
-  icon: 'i-lucide-settings',
-  to: '/pengaturan'
-}]]
+const profileItems = computed(() => [[
+  { label: 'Settings', icon: 'i-lucide-settings', to: '/pengaturan' },
+  { label: 'Keluar', icon: 'i-lucide-log-out', onSelect: () => { logout().then(() => navigateTo('/login')) } }
+]])
 </script>
 
 <template>
@@ -77,10 +61,10 @@ const profileItems = [[{
             <UColorModeButton />
             <UDropdownMenu :items="profileItems">
               <button type="button" class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-elevated">
-                <UAvatar text="AP" size="sm" />
+                <UAvatar :text="initials" size="sm" />
                 <span class="hidden text-left text-xs leading-tight lg:block">
-                  <span class="block font-medium">Andi Pratama</span>
-                  <span class="block text-dimmed">IT Asset Admin</span>
+                  <span class="block font-medium">{{ user?.name || 'Pengguna' }}</span>
+                  <span class="block text-dimmed">{{ user?.role === 'admin' ? 'Admin' : 'User' }}</span>
                 </span>
                 <UIcon name="i-lucide-chevron-down" class="hidden size-4 text-dimmed lg:block" />
               </button>
@@ -92,10 +76,7 @@ const profileItems = [[{
       <template #body>
         <AppScroll class="h-full">
           <div class="p-4 sm:p-6">
-            <RouteSkeleton v-if="switching" :path="route.path" />
-            <div v-show="!switching">
-              <slot />
-            </div>
+            <slot />
           </div>
         </AppScroll>
       </template>

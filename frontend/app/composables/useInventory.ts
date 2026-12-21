@@ -33,7 +33,7 @@ export function useDashboardData() {
   const config = useRuntimeConfig()
   const { version } = useInventory()
 
-  return useAsyncData('dashboard', () => $fetch<Dashboard>(`${config.public.apiBase}/dashboard`), {
+  return useAsyncData('dashboard', () => apiFetch<Dashboard>(`${config.public.apiBase}/dashboard`), {
     lazy: true,
     server: false,
     watch: [version]
@@ -44,7 +44,9 @@ export function useMetaData() {
   const config = useRuntimeConfig()
   const { version } = useInventory()
 
-  return useAsyncData('asset-meta', () => $fetch<Meta>(`${config.public.apiBase}/meta`), {
+  return useAsyncData('asset-meta', () => apiFetch<Meta>(`${config.public.apiBase}/meta`), {
+    lazy: true,
+    server: false,
     watch: [version]
   })
 }

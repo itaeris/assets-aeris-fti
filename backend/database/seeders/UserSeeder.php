@@ -14,6 +14,9 @@ class UserSeeder extends Seeder
             [
                 'name' => 'Andi Pratama',
                 'password' => 'password',
+                'role' => 'admin',
+                'is_active' => true,
+                'menu_permissions' => \App\Support\MenuCatalog::keys(),
             ]
         );
     }

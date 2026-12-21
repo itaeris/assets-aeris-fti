@@ -3,7 +3,7 @@ import type { TrashItem } from '~/types/operations'
 import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
-const { data, status } = useFetch<{ data: TrashItem[] }>(`${apiBase}/trash`, {
+const { data, status } = useApiFetch<{ data: TrashItem[] }>(`${apiBase}/trash`, {
   lazy: true,
   server: false,
   watch: [version]
@@ -29,7 +29,7 @@ useSeoMeta({ title: 'Trash Bin · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div>
       <p class="text-xs text-dimmed">Beranda / Trash Bin</p>

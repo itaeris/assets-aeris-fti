@@ -13,7 +13,7 @@ const form = reactive({
   notes: ''
 })
 
-const { data, status } = useFetch<{
+const { data, status } = useApiFetch<{
   data: Handover[]
   held: { id: number, code: string, name: string, assigned_to: string | null, department: string }[]
 }>(`${apiBase}/handovers`, { lazy: true, server: false, watch: [version] })
@@ -49,7 +49,7 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

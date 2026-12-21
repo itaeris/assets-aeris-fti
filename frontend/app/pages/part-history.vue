@@ -14,9 +14,9 @@ const form = reactive({
   notes: ''
 })
 
-const { data, status } = useFetch<{ data: PartInstallation[] }>(`${apiBase}/part-installations`, { lazy: true, server: false, watch: [version] })
-const { data: parts } = useFetch<{ data: Part[] }>(`${apiBase}/parts`, { lazy: true, server: false, watch: [version] })
-const { data: assets } = useFetch<Page<Asset>>(`${apiBase}/hardware-assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
+const { data, status } = useApiFetch<{ data: PartInstallation[] }>(`${apiBase}/part-installations`, { lazy: true, server: false, watch: [version] })
+const { data: parts } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, { lazy: true, server: false, watch: [version] })
+const { data: assets } = useApiFetch<Page<Asset>>(`${apiBase}/hardware-assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
 
 const partItems = computed(() => (parts.value?.data ?? []).map(part => ({ label: `${part.name} (${part.quantity})`, value: part.id })))
 const assetItems = computed(() => (assets.value?.data ?? []).map(asset => ({ label: `${asset.name} · ${asset.assigned_to || asset.code}`, value: asset.id })))
@@ -36,7 +36,7 @@ useSeoMeta({ title: 'Part History · Space Asset' })
 </script>
 
 <template>
-  <ListPageSkeleton v-if="status === 'pending' && !data" />
+  <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

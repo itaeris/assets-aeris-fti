@@ -115,7 +115,10 @@ class OperationsService
                 'status' => 'Dipakai',
                 'placement' => 'assigned',
                 'condition' => $data['condition'] ?? $asset->condition,
-                'specs' => $data['specs'] ?? $asset->specs,
+                'processor' => $data['processor'] ?? $asset->processor,
+                'ram' => $data['ram'] ?? $asset->ram,
+                'storage' => $data['storage'] ?? $asset->storage,
+                'specs' => Asset::specSummary($data, $asset->specs),
                 'barcode' => $data['barcode'] ?? $asset->barcode ?? $asset->code,
             ]);
 
