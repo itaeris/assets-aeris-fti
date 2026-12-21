@@ -13,10 +13,11 @@ class AssetFactory extends Factory
     public function definition(): array
     {
         $code = 'AST-'.fake()->unique()->numerify('####');
+        $purchaseDate = now()->subMonths(6);
 
         return [
             'code' => $code,
-            'barcode' => $code,
+            'barcode' => 'IT-AERIS-LP-'.$purchaseDate->year.'-'.fake()->unique()->numerify('####'),
             'name' => fake()->randomElement(['Dell Latitude 5440', 'Lenovo ThinkPad T14', 'HP EliteBook 840']),
             'category' => 'Laptop',
             'brand' => fake()->randomElement(['Dell', 'Lenovo', 'HP']),
@@ -31,7 +32,7 @@ class AssetFactory extends Factory
             'department' => 'IT',
             'assigned_to' => null,
             'location' => 'Warehouse',
-            'purchase_date' => now()->subMonths(6)->toDateString(),
+            'purchase_date' => $purchaseDate->toDateString(),
             'price' => 15000000,
             'warranty_end' => now()->addYear()->toDateString(),
             'last_maintenance' => now()->subMonths(6)->toDateString(),

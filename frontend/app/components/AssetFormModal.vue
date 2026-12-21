@@ -108,7 +108,7 @@ async function submit() {
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
         </UFormField>
         <UFormField label="Barcode">
-          <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Kosongkan untuk memakai kode aset" />
+          <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Kosongkan untuk membuat otomatis" />
         </UFormField>
         <UFormField label="Serial Number" required>
           <UInput v-model="form.serial" class="w-full font-mono" />

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Asset;
+use App\Models\Part;
 use App\Support\AssetCatalog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -83,7 +84,9 @@ class InventoryService
             $asset = Asset::query()->create([
                 ...$this->attributes($data),
                 'code' => $code,
-                'barcode' => $data['barcode'] ?? $code,
+                'barcode' => filled($data['barcode'] ?? null)
+                    ? $data['barcode']
+                    : $this->nextBarcode($data['category'], $data['purchase_date']),
                 'specs' => Asset::specSummary($data),
                 'processor' => $data['processor'] ?? null,
                 'ram' => $data['ram'] ?? null,
@@ -111,8 +114,14 @@ class InventoryService
             $previousAssignee = $asset->assigned_to;
 
             $attributes = $this->attributes($data);
-            if (filled($data['barcode'] ?? null)) {
-                $attributes['barcode'] = $data['barcode'];
+            $submittedBarcode = $data['barcode'] ?? null;
+            $identityChanged = $asset->category !== $data['category']
+                || $asset->purchase_date?->toDateString() !== $data['purchase_date'];
+
+            if (! filled($submittedBarcode) || ($identityChanged && $submittedBarcode === $asset->barcode)) {
+                $attributes['barcode'] = $this->nextBarcode($data['category'], $data['purchase_date'], $asset->id);
+            } else {
+                $attributes['barcode'] = $submittedBarcode;
             }
             if (array_key_exists('processor', $data) || array_key_exists('ram', $data) || array_key_exists('storage', $data) || array_key_exists('specs', $data)) {
                 $attributes['processor'] = $data['processor'] ?? null;
@@ -185,6 +194,44 @@ class InventoryService
         $number = $last ? ((int) substr($last, 4)) + 1 : 1;
 
         return sprintf('AST-%04d', $number);
+    }
+
+    public function nextBarcode(string $category, string $purchaseDate, ?int $ignoreId = null): string
+    {
+        $base = AssetCatalog::barcodeBase($category, Carbon::parse($purchaseDate)->year);
+        $candidate = $base;
+        $suffix = 2;
+
+        while (
+            Asset::withTrashed()
+                ->where('barcode', $candidate)
+                ->when($ignoreId, fn (Builder $query) => $query->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $candidate = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
+    }
+
+    public function nextPartBarcode(string $purchaseDate, ?int $ignoreId = null): string
+    {
+        $base = 'IT-AERIS-PART-'.Carbon::parse($purchaseDate)->year;
+        $candidate = $base;
+        $suffix = 2;
+
+        while (
+            Part::withTrashed()
+                ->where('barcode', $candidate)
+                ->when($ignoreId, fn (Builder $query) => $query->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $candidate = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $candidate;
     }
 
     private function record(Asset $asset, string $type, string $text): void

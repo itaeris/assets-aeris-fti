@@ -43,6 +43,19 @@ export function stockLaptopPath(asset: { name: string, barcode?: string | null, 
   return `/stock-laptop/${page}/${encodeURIComponent(stockLaptopSlug(asset))}`
 }
 
+export function partStockSlug(part: { name: string, barcode?: string | null, serial?: string | null, code: string }) {
+  const name = part.name.trim().replace(/\s+/g, '-')
+  return `${name}+${part.barcode || part.serial || part.code}`
+}
+
+export function serialFromPartSlug(slug: string) {
+  return barcodeFromStockSlug(slug)
+}
+
+export function partStockPath(part: { name: string, barcode?: string | null, serial?: string | null, code: string }, page: 'preview' | 'manage') {
+  return `/part-stock/${page}/${encodeURIComponent(partStockSlug(part))}`
+}
+
 export function rupiahShort(value: number) {
   if (value >= 1e9) return `Rp ${(value / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
   if (value >= 1e6) return `Rp ${(value / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`

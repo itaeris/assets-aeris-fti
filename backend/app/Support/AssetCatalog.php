@@ -30,4 +30,24 @@ class AssetCatalog
     {
         return in_array($category, ['Server', 'Network'], true) ? 90 : 180;
     }
+
+    public static function barcodeType(string $category): string
+    {
+        return match ($category) {
+            'Laptop' => 'LP',
+            'PC Desktop' => 'PC',
+            'Network' => 'NETWORK',
+            'Printer' => 'PRINTER',
+            'Peripheral' => 'PERIPHERAL',
+            'Server' => 'SERVER',
+            'Monitor' => 'MONITOR',
+            'Proyektor' => 'PROYEKTOR',
+            default => 'ASSET',
+        };
+    }
+
+    public static function barcodeBase(string $category, int $year): string
+    {
+        return 'IT-AERIS-'.self::barcodeType($category).'-'.$year;
+    }
 }

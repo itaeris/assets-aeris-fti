@@ -52,6 +52,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
           <thead class="border-b border-default text-highlighted">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>
+              <th class="px-4 py-3.5 font-semibold">Serial number</th>
               <th class="px-4 py-3.5 font-semibold">Barcode</th>
               <th class="px-4 py-3.5 font-semibold">Kondisi</th>
               <th class="px-4 py-3.5 font-semibold">Lokasi</th>
@@ -61,13 +62,14 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="6" class="px-4 py-12 text-center text-dimmed">Stok laptop kosong.</td>
+              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Stok laptop kosong.</td>
             </tr>
             <tr v-for="asset in data?.data" :key="asset.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">
                 <div class="font-medium">{{ asset.name }}</div>
-                <div class="font-mono text-xs text-dimmed">{{ asset.code }} · {{ asset.serial }}</div>
+                <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
               </td>
+              <td class="px-4 py-3 font-mono text-xs">{{ asset.serial }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3">{{ asset.location }}</td>

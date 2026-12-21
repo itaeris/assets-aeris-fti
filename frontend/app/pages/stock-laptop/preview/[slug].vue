@@ -79,39 +79,41 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
       </dl>
     </UCard>
 
-    <UCard>
-      <p class="text-xs text-dimmed">Assignment</p>
-      <p class="mt-1 text-xl font-bold tracking-tight">{{ assignee }}</p>
-      <p class="mt-1 text-sm text-muted">
-        {{ asset.assigned_to ? `Laptop ini dipakai oleh ${asset.assigned_to} · ${asset.department}` : 'Laptop ini masih di stok dan belum diberikan ke user.' }}
-      </p>
-    </UCard>
+    <div class="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+      <UCard class="h-full">
+        <p class="text-xs text-dimmed">Assignment</p>
+        <p class="mt-1 text-xl font-bold tracking-tight">{{ assignee }}</p>
+        <p class="mt-1 text-sm text-muted">
+          {{ asset.assigned_to ? `Laptop ini dipakai oleh ${asset.assigned_to} · ${asset.department}` : 'Laptop ini masih di stok dan belum diberikan ke user.' }}
+        </p>
+      </UCard>
 
-    <UCard class="print:hidden">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 class="text-base font-semibold">Asset QR Code</h2>
-          <p class="mt-1 text-sm text-muted">Ukuran label Niimbot B1 Pro: 50 × 30 mm. Scan QR untuk membuka {{ labelCode }}.</p>
+      <UCard class="print:hidden">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="text-base font-semibold">Asset QR Code</h2>
+            <p class="mt-1 text-sm text-muted">Ukuran label Niimbot B1 Pro: 50 × 30 mm. Scan QR untuk membuka {{ labelCode }}.</p>
+          </div>
+          <UButton class="shrink-0" icon="i-lucide-printer" label="Cetak label" @click="printLabel" />
         </div>
-        <UButton icon="i-lucide-printer" label="Cetak label" @click="printLabel" />
-      </div>
 
-      <div class="mt-4 flex justify-center rounded-2xl bg-muted p-6">
-        <div class="h-[54mm] w-[90mm]">
-          <div id="niimbot-label" class="niimbot-label origin-top-left scale-[1.8]">
-            <div class="niimbot-top">
-              <div class="niimbot-qr" v-html="qrSvg" />
-              <div class="niimbot-brand">
-                <p>ASSET OF</p>
-                <img src="/logo-brand/logo-aeris.png" alt="Aeris">
+        <div class="mt-4 flex justify-center overflow-hidden rounded-2xl bg-muted p-4">
+          <div class="h-[45mm] w-[75mm]">
+            <div id="niimbot-label" class="niimbot-label origin-top-left scale-[1.5]">
+              <div class="niimbot-top">
+                <div class="niimbot-qr" v-html="qrSvg" />
+                <div class="niimbot-brand">
+                  <p>ASSET OF</p>
+                  <img src="/logo-brand/logo-aeris.png" alt="Aeris">
+                </div>
               </div>
+              <div class="niimbot-barcode" v-html="barcodeSvg(labelCode)" />
+              <p class="niimbot-code">{{ labelCode }}</p>
             </div>
-            <div class="niimbot-barcode" v-html="barcodeSvg(labelCode)" />
-            <p class="niimbot-code">{{ labelCode }}</p>
           </div>
         </div>
-      </div>
-    </UCard>
+      </UCard>
+    </div>
 
     <div id="niimbot-label-print" class="niimbot-label niimbot-print-only">
       <div class="niimbot-top">
@@ -197,9 +199,9 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
   margin: 0.4mm 0 0;
   text-align: center;
   font-family: ui-monospace, monospace;
-  font-size: 2.3mm;
+  font-size: 1.9mm;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .niimbot-print-only {

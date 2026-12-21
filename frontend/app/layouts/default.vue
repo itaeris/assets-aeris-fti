@@ -26,7 +26,7 @@ const profileItems = computed(() => [[
 
 <template>
   <UDashboardGroup unit="px" storage-key="asetit" class="shell-canvas h-svh overflow-hidden">
-    <UDashboardSidebar collapsible resizable :default-size="260" :min-size="220" :max-size="320" :ui="{ root: 'border-0 bg-transparent' }">
+    <UDashboardSidebar collapsible resizable :default-size="260" :min-size="220" :max-size="320" :ui="{ root: 'border-0 bg-transparent', footer: 'pb-2 sm:pb-3' }">
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex items-center gap-2 font-semibold">
           <span class="flex size-8 items-center justify-center rounded-lg bg-[#1c1917] text-white">
@@ -46,6 +46,9 @@ const profileItems = computed(() => [[
         <UNavigationMenu :collapsed="collapsed" :items="items" orientation="vertical" :ui="{ list: 'isolate flex min-w-0 flex-col gap-1.5' }" />
       </template>
 
+      <template #footer="{ collapsed }">
+        <p v-if="!collapsed" class="w-full text-center text-xs text-dimmed">© 2026 Aeris Beaute · Space Asset</p>
+      </template>
     </UDashboardSidebar>
 
     <UDashboardPanel :ui="{ root: 'm-2 min-h-0 flex-1 overflow-hidden rounded-2xl bg-default shadow-sm sm:m-3 sm:rounded-3xl', body: 'overflow-hidden p-0' }">

@@ -151,9 +151,12 @@ class AssetSeeder extends Seeder
 
         usort($rows, fn ($a, $b) => $a['purchase_date'] <=> $b['purchase_date']);
 
+        $inventory = app(\App\Services\InventoryService::class);
+
         foreach ($rows as $index => $row) {
             $asset = Asset::query()->create([
                 'code' => sprintf('AST-%04d', $index + 1),
+                'barcode' => $inventory->nextBarcode($row['category'], $row['purchase_date']),
                 'name' => $row['name'],
                 'category' => $row['category'],
                 'brand' => $row['brand'],

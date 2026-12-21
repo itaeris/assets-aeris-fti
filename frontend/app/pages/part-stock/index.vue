@@ -1,34 +1,32 @@
 <script setup lang="ts">
 import type { Part } from '~/types/operations'
+import { partStockPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const search = ref('')
+const location = ref('all')
+const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
 const open = ref(false)
-const editing = ref<Part | null>(null)
-const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', notes: '' })
+const today = new Date().toISOString().slice(0, 10)
+const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', purchase_date: today, notes: '' })
 
 const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
   lazy: true,
   server: false,
-  query: computed(() => ({ search: search.value || undefined })),
-  watch: [version, search]
+  query: computed(() => ({
+    search: search.value || undefined,
+    location: location.value === 'all' ? undefined : location.value
+  })),
+  watch: [version, search, location]
 })
 
 function startCreate() {
-  editing.value = null
-  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', notes: '' })
-  open.value = true
-}
-
-function startEdit(part: Part) {
-  editing.value = part
-  Object.assign(form, { name: part.name, serial: part.serial ?? '', category: part.category, spec: part.spec ?? '', quantity: part.quantity, location: part.location ?? '', notes: part.notes ?? '' })
+  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', purchase_date: today, notes: '' })
   open.value = true
 }
 
 async function save() {
-  if (editing.value) await send(`/parts/${editing.value.id}`, { method: 'PUT', body: form })
-  else await send('/parts', { method: 'POST', body: form })
+  await send('/parts', { method: 'POST', body: form })
   toast.add({ title: 'Suku cadang disimpan', color: 'success' })
   open.value = false
 }
@@ -56,14 +54,18 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.data.length ?? 0 }} jenis part</p>
-        <UInput v-model="search" icon="i-lucide-search" placeholder="Cari part, serial, kategori..." class="w-full sm:ms-auto sm:w-72" />
+        <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
+          <USelect v-model="location" :items="locationFilterItems" class="w-full sm:w-48" />
+          <UInput v-model="search" icon="i-lucide-search" placeholder="Cari part, serial, barcode..." class="w-full sm:w-72" />
+        </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-          <thead class="border-b border-default">
+          <thead class="border-b border-default text-highlighted">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Part</th>
               <th class="px-4 py-3.5 font-semibold">Serial number</th>
+              <th class="px-4 py-3.5 font-semibold">Barcode</th>
               <th class="px-4 py-3.5 font-semibold">Kategori</th>
               <th class="px-4 py-3.5 font-semibold">Spesifikasi</th>
               <th class="px-4 py-3.5 font-semibold">Qty</th>
@@ -73,7 +75,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Belum ada suku cadang.</td>
+              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Belum ada suku cadang.</td>
             </tr>
             <tr v-for="part in data?.data" :key="part.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">
@@ -81,13 +83,17 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
                 <div class="font-mono text-xs text-dimmed">{{ part.code }}</div>
               </td>
               <td class="px-4 py-3 font-mono text-xs">{{ part.serial || '-' }}</td>
+              <td class="px-4 py-3 font-mono text-xs">{{ part.barcode || '-' }}</td>
               <td class="px-4 py-3">{{ part.category }}</td>
               <td class="px-4 py-3 text-muted">{{ part.spec || '-' }}</td>
               <td class="px-4 py-3 font-medium">{{ part.quantity }}</td>
               <td class="px-4 py-3">{{ part.location || '-' }}</td>
-              <td class="px-4 py-3 text-right">
-                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" @click="startEdit(part)" />
-                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(part)" />
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-3">
+                  <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="partStockPath(part, 'preview')" />
+                  <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="partStockPath(part, 'manage')" />
+                  <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" aria-label="Hapus" @click="remove(part)" />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -95,7 +101,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" :title="editing ? 'Edit part' : 'Tambah part'">
+    <UModal v-model:open="open" title="Tambah part">
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
@@ -104,7 +110,8 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="0" class="w-full" /></UFormField>
           <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.spec" class="w-full" /></UFormField>
           <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>
-          <UFormField label="Catatan"><UInput v-model="form.notes" class="w-full" /></UFormField>
+          <UFormField label="Tanggal beli" required><AppDatePicker v-model="form.purchase_date" /></UFormField>
+          <UFormField label="Catatan" class="sm:col-span-2"><UInput v-model="form.notes" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
             <UButton type="submit" label="Simpan" />

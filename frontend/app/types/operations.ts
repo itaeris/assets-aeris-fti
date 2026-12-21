@@ -15,10 +15,12 @@ export interface Part {
   code: string
   name: string
   serial: string | null
+  barcode: string | null
   category: string
   spec: string | null
   quantity: number
   location: string | null
+  purchase_date: string | null
   notes: string | null
 }
 

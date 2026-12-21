@@ -56,6 +56,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
 
         Route::get('/parts', [PartController::class, 'index']);
         Route::post('/parts', [PartController::class, 'store']);
+        Route::get('/parts/{identifier}', [PartController::class, 'show'])->where('identifier', '[A-Za-z0-9._-]+');
         Route::put('/parts/{part}', [PartController::class, 'update']);
         Route::delete('/parts/{part}', [PartController::class, 'destroy']);
 

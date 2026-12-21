@@ -15,6 +15,7 @@ class PartController extends Controller
     public function index(Request $request)
     {
         $search = trim((string) $request->query('search', ''));
+        $location = trim((string) $request->query('location', ''));
 
         $parts = Part::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -22,14 +23,33 @@ class PartController extends Controller
                     $query->where('name', 'like', "%{$search}%")
                         ->orWhere('code', 'like', "%{$search}%")
                         ->orWhere('serial', 'like', "%{$search}%")
+                        ->orWhere('barcode', 'like', "%{$search}%")
                         ->orWhere('category', 'like', "%{$search}%")
                         ->orWhere('spec', 'like', "%{$search}%");
                 });
             })
+            ->when($location !== '', fn ($query) => $query->where('location', $location))
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(fn (Part $part) => $this->payload($part));
 
         return response()->json(['data' => $parts]);
+    }
+
+    public function show(string $identifier)
+    {
+        $part = Part::query()
+            ->where(function ($query) use ($identifier) {
+                $query->where('serial', $identifier)
+                    ->orWhere('code', $identifier)
+                    ->orWhere('barcode', $identifier);
+                if (ctype_digit($identifier)) {
+                    $query->orWhere('id', $identifier);
+                }
+            })
+            ->firstOrFail();
+
+        return response()->json($this->payload($part));
     }
 
     public function store(Request $request, OperationsService $operations, InventoryService $inventory)
@@ -39,19 +59,26 @@ class PartController extends Controller
         $part = Part::query()->create([
             ...$data,
             'code' => $operations->nextPartCode(),
+            'barcode' => $inventory->nextPartBarcode($data['purchase_date']),
         ]);
 
         $inventory->flush();
 
-        return response()->json($part, 201);
+        return response()->json($this->payload($part), 201);
     }
 
     public function update(Request $request, Part $part, InventoryService $inventory)
     {
-        $part->update($this->validated($request, $part));
+        $data = $this->validated($request, $part);
+
+        if ($part->purchase_date?->toDateString() !== $data['purchase_date']) {
+            $data['barcode'] = $inventory->nextPartBarcode($data['purchase_date'], $part->id);
+        }
+
+        $part->update($data);
         $inventory->flush();
 
-        return response()->json($part);
+        return response()->json($this->payload($part->fresh()));
     }
 
     public function destroy(Part $part, InventoryService $inventory)
@@ -74,7 +101,22 @@ class PartController extends Controller
             'spec' => ['nullable', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:0'],
             'location' => ['nullable', Rule::in(AssetCatalog::LOCATIONS)],
+            'purchase_date' => ['required', 'date', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:255'],
+        ], [
+            'purchase_date.required' => 'Tanggal beli wajib diisi.',
+            'purchase_date.before_or_equal' => 'Tanggal beli tidak boleh di masa depan.',
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(Part $part): array
+    {
+        return [
+            ...$part->toArray(),
+            'purchase_date' => $part->purchase_date?->toDateString(),
+        ];
     }
 }

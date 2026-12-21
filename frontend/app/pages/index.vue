@@ -9,8 +9,6 @@ const today = useState('dashboard-today', () => new Date().toLocaleDateString('i
   month: 'long',
   year: 'numeric'
 }))
-const year = useState('dashboard-year', () => new Date().getFullYear())
-
 const { data: overview, error } = useApiFetch<Overview>(`${apiBase}/overview`, {
   lazy: true,
   server: false,
@@ -105,7 +103,5 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
         </ul>
       </UCard>
     </template>
-
-    <p class="pb-2 text-center text-xs text-dimmed">© {{ year }} PT Contoh Nusantara · Space Asset</p>
   </div>
 </template>
