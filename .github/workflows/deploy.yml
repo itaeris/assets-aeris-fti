@@ -93,6 +93,7 @@ jobs:
 
             mkdir -p /opt/space-asset
             mkdir -p /DATA/AppData/space-asset/stock-laptop /DATA/AppData/space-asset/hardware-asset /DATA/AppData/space-asset/part-stock
+            chmod -R 777 /DATA/AppData/space-asset
             umask 077
             printf '%s\n' "$PROD_ENV" > "$ENV_FILE"
             chmod 600 "$ENV_FILE"

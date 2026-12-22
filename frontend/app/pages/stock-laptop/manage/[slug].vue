@@ -86,7 +86,7 @@ async function save() {
     await navigateTo('/stock-laptop')
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
-    formError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : 'Gagal menyimpan laptop'
+    formError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : (data?.message || 'Gagal menyimpan laptop')
   } finally {
     saving.value = false
   }

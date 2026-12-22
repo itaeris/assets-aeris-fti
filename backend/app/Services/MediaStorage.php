@@ -114,10 +114,12 @@ class MediaStorage
     {
         $directory = $this->path($menu);
         File::ensureDirectoryExists($directory);
+        abort_unless(is_dir($directory) && is_writable($directory), 500, 'Folder penyimpanan gambar tidak bisa ditulis.');
 
         $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
         $filename = Str::uuid()->toString().'.'.$extension;
         $file->move($directory, $filename);
+        abort_unless(is_file($directory.'/'.$filename), 500, 'Gambar gagal disimpan ke server.');
 
         return [
             'menu' => $menu,

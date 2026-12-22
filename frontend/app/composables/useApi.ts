@@ -1,4 +1,5 @@
 import type { UseFetchOptions } from 'nuxt/app'
+import type { AsyncData } from '#app'
 
 function authHeaders(extra?: HeadersInit) {
   const { readToken } = useAuth()
@@ -16,8 +17,12 @@ export function apiFetch<T>(url: string, options: Parameters<typeof $fetch<T>>[1
 }
 
 export function useApiFetch<T>(url: string | (() => string), options: UseFetchOptions<T> = {}) {
-  return useFetch<T>(url, {
+  const request = useFetch(url, {
     ...options,
-    $fetch: ((request, requestOptions) => apiFetch(request as string, requestOptions)) as typeof $fetch
-  })
+    onRequest(context) {
+      context.options.headers = authHeaders(context.options.headers as HeadersInit)
+    }
+  } as UseFetchOptions<T>)
+
+  return request as AsyncData<T | null, Error | null>
 }
