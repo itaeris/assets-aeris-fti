@@ -171,14 +171,42 @@ jobs:
 
             docker exec "$BACKEND_CONTAINER" php artisan db:seed --class=Database\\Seeders\\CurrentDataSeeder --force
 
-            api_code=$(curl -s -o /tmp/space-asset-login.json -w '%{http_code}' -X POST http://127.0.0.1:2444/api/login -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"email":"healthcheck@invalid.local","password":"invalid"}' || true)
-            if [ "$api_code" = "404" ] || [ "$api_code" = "000" ]; then
-              echo "Frontend /api/login is not reaching the backend. HTTP $api_code"
-              cat /tmp/space-asset-login.json || true
-              docker logs "$FRONTEND_CONTAINER" || true
-              docker logs "$BACKEND_CONTAINER" || true
-              exit 1
-            fi
+            i=0
+            until curl -sf http://127.0.0.1:2445/up >/dev/null; do
+              i=$((i + 1))
+              if [ "$i" -ge 30 ]; then
+                echo "Backend is not ready on port 2445"
+                docker logs "$BACKEND_CONTAINER" || true
+                exit 1
+              fi
+              sleep 2
+            done
+
+            i=0
+            until curl -sf -o /dev/null http://127.0.0.1:2444/login; do
+              i=$((i + 1))
+              if [ "$i" -ge 30 ]; then
+                echo "Frontend is not ready on port 2444"
+                docker logs "$FRONTEND_CONTAINER" || true
+                exit 1
+              fi
+              sleep 2
+            done
+
+            api_code=000
+            i=0
+            until [ "$api_code" != "000" ] && [ "$api_code" != "404" ] && [ "$api_code" != "502" ] && [ "$api_code" != "503" ]; do
+              api_code=$(curl -s -o /tmp/space-asset-login.json -w '%{http_code}' -X POST http://127.0.0.1:2444/api/login -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"email":"healthcheck@invalid.local","password":"invalid"}' || true)
+              i=$((i + 1))
+              if [ "$i" -ge 20 ]; then
+                echo "Frontend /api/login is not reaching the backend. HTTP $api_code"
+                cat /tmp/space-asset-login.json || true
+                docker logs "$FRONTEND_CONTAINER" || true
+                docker logs "$BACKEND_CONTAINER" || true
+                exit 1
+              fi
+              sleep 2
+            done
 
             mkdir -p /opt/space-asset/nginx
 

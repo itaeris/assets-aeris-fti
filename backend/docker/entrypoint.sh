@@ -7,4 +7,6 @@ php artisan migrate --force
 php artisan config:cache
 php artisan route:cache
 
+mkdir -p /DATA/AppData/space-asset/stock-laptop /DATA/AppData/space-asset/hardware-asset /DATA/AppData/space-asset/part-stock
+
 exec supervisord -c /etc/supervisor/conf.d/supervisord.conf
