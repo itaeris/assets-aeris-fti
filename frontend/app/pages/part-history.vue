@@ -42,7 +42,7 @@ useSeoMeta({ title: 'Part History · Space Asset' })
       <div>
         <p class="text-xs text-dimmed">Beranda / Part History</p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Part History</h1>
-        <p class="mt-1 text-sm text-muted">Riwayat pemasangan suku cadang ke laptop karyawan.</p>
+        <p class="mt-1 text-sm text-muted">Riwayat pemasangan part ke laptop karyawan.</p>
       </div>
       <UButton icon="i-lucide-plus" label="Catat pemasangan" @click="open = true" />
     </div>

@@ -88,7 +88,7 @@ class PartController extends Controller
         $part->delete();
         $inventory->flush();
 
-        return response()->json(['message' => 'Suku cadang dipindahkan ke Trash Bin.']);
+        return response()->json(['message' => 'Part dipindahkan ke Trash Bin.']);
     }
 
     /**

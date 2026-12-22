@@ -46,7 +46,7 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
     </UCard>
   </div>
 
-  <UAlert v-else-if="error || !part" color="error" title="Part tidak ditemukan" description="Suku cadang ini tidak ada atau sudah dihapus." />
+  <UAlert v-else-if="error || !part" color="error" title="Part tidak ditemukan" description="Part ini tidak ada atau sudah dihapus." />
 
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

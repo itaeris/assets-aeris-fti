@@ -47,6 +47,6 @@ class PartInstallationController extends Controller
     {
         $operations->deleteInstallation($partInstallation);
 
-        return response()->json(['message' => 'Riwayat dihapus dan stok suku cadang dikembalikan.']);
+        return response()->json(['message' => 'Riwayat dihapus dan stok part dikembalikan.']);
     }
 }

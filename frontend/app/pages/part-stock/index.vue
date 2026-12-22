@@ -40,7 +40,7 @@ async function save() {
 
 async function remove(part: Part) {
   await send(`/parts/${part.id}`, { method: 'DELETE' })
-  toast.add({ title: 'Suku cadang dipindahkan ke Trash Bin', color: 'success' })
+  toast.add({ title: 'Part dipindahkan ke Trash Bin', color: 'success' })
 }
 
 useSeoMeta({ title: 'Part Stock · Space Asset' })
@@ -53,7 +53,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
       <div>
         <p class="text-xs text-dimmed">Beranda / Part Stock</p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Part Stock</h1>
-        <p class="mt-1 text-sm text-muted">Suku cadang cadangan sebelum dipasang ke perangkat karyawan.</p>
+        <p class="mt-1 text-sm text-muted">Part cadangan sebelum dipasang ke perangkat karyawan.</p>
       </div>
       <UButton icon="i-lucide-plus" label="Tambah part" @click="startCreate" />
     </div>
@@ -82,7 +82,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Belum ada suku cadang.</td>
+              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Belum ada part.</td>
             </tr>
             <tr v-for="part in data?.data" :key="part.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">

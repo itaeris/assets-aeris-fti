@@ -147,7 +147,7 @@ class OperationsService
 
             if ($part->quantity < $quantity) {
                 throw ValidationException::withMessages([
-                    'quantity' => 'Stok suku cadang tidak mencukupi.',
+                    'quantity' => 'Stok part tidak mencukupi.',
                 ]);
             }
 
@@ -156,7 +156,7 @@ class OperationsService
             $installation = PartInstallation::query()->create($data);
             $asset = Asset::query()->find($data['asset_id']);
             if ($asset) {
-                $this->record($asset, 'edit', "Suku cadang {$part->name} dipasang");
+                $this->record($asset, 'edit', "Part {$part->name} dipasang");
             }
 
             $this->inventory->flush();
