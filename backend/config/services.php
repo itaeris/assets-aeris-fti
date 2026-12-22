@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'lark' => [
+        'app_id' => env('LARK_APP_ID'),
+        'app_secret' => env('LARK_APP_SECRET'),
+        'api_base' => env('LARK_API_BASE', 'https://open.larksuite.com'),
+        'approval_code' => env('LARK_APPROVAL_CODE'),
+    ],
+
 ];

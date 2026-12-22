@@ -17,7 +17,7 @@ class AssetFactory extends Factory
 
         return [
             'code' => $code,
-            'barcode' => 'IT-AERIS-LP-'.$purchaseDate->year.'-'.fake()->unique()->numerify('####'),
+            'barcode' => 'IT-AERIS-LP-'.$purchaseDate->format('Ymd').'-'.fake()->unique()->numerify('####'),
             'name' => fake()->randomElement(['Dell Latitude 5440', 'Lenovo ThinkPad T14', 'HP EliteBook 840']),
             'category' => 'Laptop',
             'brand' => fake()->randomElement(['Dell', 'Lenovo', 'HP']),

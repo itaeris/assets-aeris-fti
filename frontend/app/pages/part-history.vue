@@ -4,25 +4,41 @@ import type { Part, PartInstallation } from '~/types/operations'
 import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { user } = useAuth()
 const open = ref(false)
 const form = reactive({
   part_id: undefined as number | undefined,
   asset_id: undefined as number | undefined,
   quantity: 1,
   installed_on: new Date().toISOString().slice(0, 10),
-  installed_by: 'Andi Pratama',
+  installed_by: '',
   notes: ''
 })
 
 const { data, status } = useApiFetch<{ data: PartInstallation[] }>(`${apiBase}/part-installations`, { lazy: true, server: false, watch: [version] })
 const { data: parts } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, { lazy: true, server: false, watch: [version] })
-const { data: assets } = useApiFetch<Page<Asset>>(`${apiBase}/hardware-assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
+const { data: assets } = useApiFetch<Page<Asset>>(`${apiBase}/assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
 
 const partItems = computed(() => (parts.value?.data ?? []).map(part => ({ label: `${part.name} (${part.quantity})`, value: part.id })))
-const assetItems = computed(() => (assets.value?.data ?? []).map(asset => ({ label: `${asset.name} · ${asset.assigned_to || asset.code}`, value: asset.id })))
+const assetItems = computed(() => (assets.value?.data ?? [])
+  .filter(asset => ['stock', 'assigned', 'rented'].includes(asset.placement ?? ''))
+  .map(asset => ({
+    label: `${asset.name} · ${asset.assigned_to || (asset.placement === 'stock' ? 'Stok' : asset.code)}`,
+    value: asset.id
+  })))
+
+function startCreate() {
+  form.part_id = undefined
+  form.asset_id = undefined
+  form.quantity = 1
+  form.installed_on = new Date().toISOString().slice(0, 10)
+  form.installed_by = user.value?.name ?? ''
+  form.notes = ''
+  open.value = true
+}
 
 async function save() {
-  await send('/part-installations', { method: 'POST', body: form })
+  await send('/part-installations', { method: 'POST', body: { ...form, part_id: form.part_id || null } })
   toast.add({ title: 'Pemasangan dicatat', color: 'success' })
   open.value = false
 }
@@ -44,7 +60,7 @@ useSeoMeta({ title: 'Part History · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Part History</h1>
         <p class="mt-1 text-sm text-muted">Riwayat pemasangan part ke laptop karyawan.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Catat pemasangan" @click="open = true" />
+      <UButton icon="i-lucide-plus" label="Catat pemasangan" @click="startCreate" />
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -65,7 +81,7 @@ useSeoMeta({ title: 'Part History · Space Asset' })
               <td colspan="6" class="px-4 py-12 text-center text-dimmed">Belum ada riwayat pemasangan.</td>
             </tr>
             <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
-              <td class="px-4 py-3">{{ row.part.name }} × {{ row.quantity }}</td>
+              <td class="px-4 py-3">{{ row.part ? `${row.part.name} × ${row.quantity}` : '-' }}</td>
               <td class="px-4 py-3">
                 <div>{{ row.asset.name }}</div>
                 <div class="text-xs text-dimmed">{{ row.asset.assigned_to || row.asset.code }}</div>
@@ -85,11 +101,22 @@ useSeoMeta({ title: 'Part History · Space Asset' })
     <UModal v-model:open="open" title="Catat pemasangan part">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
-          <UFormField label="Part" required><USelect v-model="form.part_id" :items="partItems" class="w-full" /></UFormField>
-          <UFormField label="Laptop / perangkat" required><USelect v-model="form.asset_id" :items="assetItems" class="w-full" /></UFormField>
+          <UFormField label="Part"><USelect v-model="form.part_id" :items="partItems" class="w-full" /></UFormField>
+          <UFormField label="Laptop / perangkat" required>
+            <USelectMenu
+              v-model="form.asset_id"
+              :items="assetItems"
+              value-key="value"
+              placeholder="Pilih laptop atau perangkat"
+              :search-input="{ placeholder: 'Cari laptop atau perangkat' }"
+              class="w-full"
+            />
+          </UFormField>
           <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="1" class="w-full" /></UFormField>
           <UFormField label="Tanggal pasang"><AppDatePicker v-model="form.installed_on" /></UFormField>
-          <UFormField label="Dipasang oleh"><UInput v-model="form.installed_by" class="w-full" /></UFormField>
+          <UFormField label="Dipasang oleh" required>
+            <LarkUserSelect v-model="form.installed_by" placeholder="Pilih user dari Lark" />
+          </UFormField>
           <UFormField label="Catatan"><UInput v-model="form.notes" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />

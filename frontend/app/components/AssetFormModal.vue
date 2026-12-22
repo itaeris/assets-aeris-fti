@@ -139,7 +139,7 @@ async function submit() {
           <USelect v-model="form.department" :items="lists?.departments ?? []" class="w-full" />
         </UFormField>
         <UFormField label="Pengguna">
-          <UInput v-model="form.assigned_to" class="w-full" placeholder="Kosongkan jika belum di-assign" />
+          <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika belum di-assign" />
         </UFormField>
         <UFormField label="Lokasi">
           <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />

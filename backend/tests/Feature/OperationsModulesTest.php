@@ -42,7 +42,7 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('ram', '16GB')
             ->assertJsonPath('storage', '512GB SSD')
             ->assertJsonPath('specs', 'Intel Core i5, 16GB, 512GB SSD')
-            ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->year);
+            ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->format('Ymd'));
     }
 
     public function test_second_laptop_in_the_same_year_gets_a_unique_barcode(): void
@@ -61,10 +61,10 @@ class OperationsModulesTest extends TestCase
         ];
 
         $this->postJson('/api/assets', $payload)->assertCreated()
-            ->assertJsonPath('barcode', 'IT-AERIS-LP-2023');
+            ->assertJsonPath('barcode', 'IT-AERIS-LP-20230509');
 
         $this->postJson('/api/assets', [...$payload, 'serial' => 'ZB-011'])->assertCreated()
-            ->assertJsonPath('barcode', 'IT-AERIS-LP-2023-2');
+            ->assertJsonPath('barcode', 'IT-AERIS-LP-20230509-2');
     }
 
     public function test_asset_rejects_unknown_location_with_422(): void
@@ -128,6 +128,21 @@ class OperationsModulesTest extends TestCase
         $this->getJson('/api/stock-laptops')->assertOk()->assertJsonPath('meta.total', 1);
     }
 
+    public function test_part_installation_can_be_saved_without_a_part(): void
+    {
+        $asset = Asset::factory()->create();
+
+        $this->postJson('/api/part-installations', [
+            'asset_id' => $asset->id,
+            'quantity' => 1,
+            'installed_on' => now()->toDateString(),
+            'installed_by' => 'Andi Pratama',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('part', null)
+            ->assertJsonPath('asset.id', $asset->id);
+    }
+
     public function test_deleting_part_history_restores_part_stock(): void
     {
         $part = Part::factory()->create(['quantity' => 3]);
@@ -176,9 +191,9 @@ class OperationsModulesTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('serial', 'HDD-2TB-001')
-            ->assertJsonPath('barcode', 'IT-AERIS-PART-2023');
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-20230509');
 
-        $this->getJson('/api/parts/IT-AERIS-PART-2023')
+        $this->getJson('/api/parts/IT-AERIS-PART-20230509')
             ->assertOk()
             ->assertJsonPath('name', 'Hardisk 2TB')
             ->assertJsonPath('serial', 'HDD-2TB-001');

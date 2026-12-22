@@ -235,6 +235,9 @@ useSeoMeta({ title: 'Pengaturan · Space Asset' })
     <UModal v-model:open="userOpen" :title="editingUser ? 'Edit user' : 'Tambah user'">
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="saveUser">
+          <UFormField label="User Lark" class="sm:col-span-2">
+            <LarkUserSelect v-model="userForm.name" placeholder="Pilih nama dari Lark" @select="user => { userForm.name = user.name; userForm.email = user.email }" />
+          </UFormField>
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="userForm.name" class="w-full" /></UFormField>
           <UFormField label="Email" required><UInput v-model="userForm.email" type="email" class="w-full" /></UFormField>
           <UFormField :label="editingUser ? 'Password baru' : 'Password'" :required="!editingUser">

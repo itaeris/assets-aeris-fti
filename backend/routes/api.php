@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HardwareAssetController;
+use App\Http\Controllers\LarkUserController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MaintenanceJobController;
 use App\Http\Controllers\OverviewController;
@@ -34,6 +35,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
     Route::post('/users', [UserController::class, 'store']);
     Route::put('/users/{user}', [UserController::class, 'update']);
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
+    Route::get('/lark/users', LarkUserController::class);
 
     Route::middleware([EnsureMenuAccess::class])->group(function () {
         Route::get('/meta', [AssetController::class, 'meta']);

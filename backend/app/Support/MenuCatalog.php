@@ -42,7 +42,7 @@ class MenuCatalog
             $path === 'meta' => ['overview', 'stock-laptop', 'hardware-asset'],
             str_starts_with($path, 'stock-laptops') => ['stock-laptop'],
             str_starts_with($path, 'hardware-assets') => ['hardware-asset'],
-            str_starts_with($path, 'assets') => ['overview', 'stock-laptop', 'hardware-asset', 'laptop-rental', 'handover-assets', 'repaired-assets'],
+            str_starts_with($path, 'assets') => ['overview', 'stock-laptop', 'hardware-asset', 'laptop-rental', 'handover-assets', 'repaired-assets', 'part-history'],
             str_starts_with($path, 'parts') => ['part-stock', 'part-history'],
             str_starts_with($path, 'part-installations') => ['part-history'],
             str_starts_with($path, 'subscriptions') || str_starts_with($path, 'exchange-rates') => ['subscriptions'],

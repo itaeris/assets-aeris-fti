@@ -32,5 +32,9 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="LARK_APP_ID" value="cli_test"/>
+        <env name="LARK_APP_SECRET" value="secret_test"/>
+        <env name="LARK_API_BASE" value="https://open.larksuite.com"/>
+        <env name="LARK_APPROVAL_CODE" value="approval-test"/>
     </php>
 </phpunit>

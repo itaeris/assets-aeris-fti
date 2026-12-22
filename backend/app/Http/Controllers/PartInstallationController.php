@@ -32,7 +32,7 @@ class PartInstallationController extends Controller
     public function store(Request $request, OperationsService $operations)
     {
         $data = $request->validate([
-            'part_id' => ['required', 'exists:parts,id'],
+            'part_id' => ['nullable', 'exists:parts,id'],
             'asset_id' => ['required', 'exists:assets,id'],
             'quantity' => ['required', 'integer', 'min:1'],
             'installed_on' => ['required', 'date'],

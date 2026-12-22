@@ -98,7 +98,7 @@ useSeoMeta({ title: 'Laptop Rental · Space Asset' })
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Laptop tersedia" required><USelect v-model="form.asset_id" :items="availableItems" class="w-full" /></UFormField>
-          <UFormField label="Peminjam" required><UInput v-model="form.borrower" class="w-full" /></UFormField>
+          <UFormField label="Peminjam" required><LarkUserSelect v-model="form.borrower" placeholder="Pilih peminjam dari Lark" /></UFormField>
           <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
           <UFormField label="Tanggal pinjam"><AppDatePicker v-model="form.rented_on" /></UFormField>
           <UFormField label="Jatuh tempo"><AppDatePicker v-model="form.due_on" /></UFormField>

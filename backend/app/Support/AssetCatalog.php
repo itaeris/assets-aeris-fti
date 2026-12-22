@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Carbon;
+
 class AssetCatalog
 {
     public const CATEGORIES = [
@@ -46,8 +48,8 @@ class AssetCatalog
         };
     }
 
-    public static function barcodeBase(string $category, int $year): string
+    public static function barcodeBase(string $category, string $purchaseDate): string
     {
-        return 'IT-AERIS-'.self::barcodeType($category).'-'.$year;
+        return 'IT-AERIS-'.self::barcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
     }
 }

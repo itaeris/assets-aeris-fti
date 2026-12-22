@@ -27,6 +27,20 @@ class UserAccessTest extends TestCase
             ->assertJsonPath('menu_permissions', ['stock-laptop', 'part-stock']);
     }
 
+    public function test_part_history_user_can_list_assets_for_installation(): void
+    {
+        $user = User::factory()->create([
+            'role' => 'user',
+            'menu_permissions' => ['part-history'],
+        ]);
+        $token = 'part-history-token';
+        $user->apiTokens()->create(['token' => hash('sha256', $token)]);
+
+        $this->withToken($token)
+            ->getJson('/api/assets')
+            ->assertOk();
+    }
+
     public function test_user_without_menu_permission_is_forbidden(): void
     {
         $user = User::factory()->create([

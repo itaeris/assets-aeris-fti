@@ -104,7 +104,7 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Perangkat" required><USelect v-model="form.asset_id" :items="heldItems" class="w-full" /></UFormField>
-          <UFormField label="Karyawan" required><UInput v-model="form.employee_name" class="w-full" /></UFormField>
+          <UFormField label="Karyawan" required><LarkUserSelect v-model="form.employee_name" placeholder="Pilih karyawan dari Lark" /></UFormField>
           <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
           <UFormField label="Alasan"><USelect v-model="form.reason" :items="[{ label: 'Resign', value: 'resign' }, { label: 'Lainnya', value: 'other' }]" class="w-full" /></UFormField>
           <UFormField label="Tanggal diterima"><AppDatePicker v-model="form.received_on" /></UFormField>

@@ -31,7 +31,7 @@ export interface PartInstallation {
   installed_on: string
   installed_by: string
   notes: string | null
-  part: { id: number, code: string, name: string, category: string }
+  part: { id: number, code: string, name: string, category: string } | null
   asset: { id: number, code: string, name: string, assigned_to: string | null, category: string }
 }
 

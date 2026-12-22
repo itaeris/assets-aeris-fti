@@ -37,7 +37,7 @@ class CurrentDataSeeder extends Seeder
         $this->upsert('assets', 'code', [[
             'id' => 2,
             'code' => 'AST-0001',
-            'barcode' => 'IT-AERIS-LP-2023',
+            'barcode' => 'IT-AERIS-LP-20230509',
             'name' => 'Asus Zenbook 14 UM342Y',
             'category' => 'Laptop',
             'brand' => 'ASUS',
@@ -67,7 +67,7 @@ class CurrentDataSeeder extends Seeder
             'code' => 'PRT-0001',
             'name' => 'Hardisk WD Passport 2TB',
             'serial' => 'WX52A164L55P',
-            'barcode' => 'IT-AERIS-PART-2026',
+            'barcode' => 'IT-AERIS-PART-20261221',
             'category' => 'HDD',
             'spec' => 'Hardisk WD Passport 2TB',
             'quantity' => 1,

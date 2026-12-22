@@ -200,7 +200,7 @@ class InventoryService
 
     public function nextBarcode(string $category, string $purchaseDate, ?int $ignoreId = null): string
     {
-        $base = AssetCatalog::barcodeBase($category, Carbon::parse($purchaseDate)->year);
+        $base = AssetCatalog::barcodeBase($category, $purchaseDate);
         $candidate = $base;
         $suffix = 2;
 
@@ -219,7 +219,7 @@ class InventoryService
 
     public function nextPartBarcode(string $purchaseDate, ?int $ignoreId = null): string
     {
-        $base = 'IT-AERIS-PART-'.Carbon::parse($purchaseDate)->year;
+        $base = 'IT-AERIS-PART-'.Carbon::parse($purchaseDate)->format('Ymd');
         $candidate = $base;
         $suffix = 2;
 

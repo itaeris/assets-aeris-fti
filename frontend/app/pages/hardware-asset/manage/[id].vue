@@ -105,7 +105,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
     <UCard>
       <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
         <UFormField label="Pengguna" required>
-          <UInput v-model="form.assigned_to" class="w-full" />
+          <LarkUserSelect v-model="form.assigned_to" placeholder="Pilih pengguna dari Lark" />
         </UFormField>
         <UFormField label="Departemen">
           <USelect v-model="form.department" :items="departments" class="w-full" />

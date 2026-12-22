@@ -113,7 +113,7 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
     <UModal :open="!!editing" title="Perbarui hardware" @update:open="value => { if (!value) editing = null }">
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
-          <UFormField label="Pemegang" required><UInput v-model="form.assigned_to" class="w-full" /></UFormField>
+          <UFormField label="Pemegang" required><LarkUserSelect v-model="form.assigned_to" placeholder="Pilih pemegang dari Lark" /></UFormField>
           <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
           <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>
           <UFormField label="Kondisi"><USelect v-model="form.condition" :items="conditions" class="w-full" /></UFormField>

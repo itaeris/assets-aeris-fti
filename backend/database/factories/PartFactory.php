@@ -16,7 +16,7 @@ class PartFactory extends Factory
             'code' => 'PRT-'.fake()->unique()->numerify('####'),
             'name' => fake()->randomElement(['RAM DDR4 16GB', 'SSD NVMe 1TB', 'GPU RTX 4060']),
             'serial' => strtoupper(fake()->unique()->bothify('PSN########')),
-            'barcode' => 'IT-AERIS-PART-'.now()->year.'-'.fake()->unique()->numerify('####'),
+            'barcode' => 'IT-AERIS-PART-'.now()->format('Ymd').'-'.fake()->unique()->numerify('####'),
             'category' => fake()->randomElement(['RAM', 'SSD', 'GPU']),
             'spec' => fake()->optional()->sentence(3),
             'quantity' => 5,

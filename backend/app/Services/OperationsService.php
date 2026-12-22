@@ -142,21 +142,25 @@ class OperationsService
     public function installPart(array $data): PartInstallation
     {
         return DB::transaction(function () use ($data) {
-            $part = Part::query()->lockForUpdate()->findOrFail($data['part_id']);
+            $part = null;
             $quantity = (int) $data['quantity'];
 
-            if ($part->quantity < $quantity) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Stok part tidak mencukupi.',
-                ]);
-            }
+            if (! empty($data['part_id'])) {
+                $part = Part::query()->lockForUpdate()->findOrFail($data['part_id']);
 
-            $part->decrement('quantity', $quantity);
+                if ($part->quantity < $quantity) {
+                    throw ValidationException::withMessages([
+                        'quantity' => 'Stok part tidak mencukupi.',
+                    ]);
+                }
+
+                $part->decrement('quantity', $quantity);
+            }
 
             $installation = PartInstallation::query()->create($data);
             $asset = Asset::query()->find($data['asset_id']);
             if ($asset) {
-                $this->record($asset, 'edit', "Part {$part->name} dipasang");
+                $this->record($asset, 'edit', $part ? "Part {$part->name} dipasang" : 'Pemasangan dicatat');
             }
 
             $this->inventory->flush();
