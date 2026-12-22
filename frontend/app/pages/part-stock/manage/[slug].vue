@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { Part } from '~/types/operations'
+import type { MediaImage } from '~/types/media'
 import { serialFromPartSlug } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
 const toast = useToast()
 const { refresh } = useOperations()
+const { syncImages } = useMedia()
+const imageFiles = ref<File[]>([])
+const removedImages = ref<MediaImage[]>([])
 
 const { data: part, status, error } = useApiFetch<Part>(
   () => `${config.public.apiBase}/parts/${encodeURIComponent(serialFromPartSlug(String(route.params.slug)))}`,
@@ -48,6 +52,7 @@ async function save() {
       method: 'PUT',
       body: form
     })
+    await syncImages('parts', part.value.id, imageFiles.value, removedImages.value)
     refresh()
     toast.add({ title: 'Suku cadang diperbarui', color: 'success' })
     await navigateTo('/part-stock')
@@ -79,7 +84,7 @@ useSeoMeta({ title: () => part.value ? `Edit ${part.value.name} · Space Asset` 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs text-dimmed">Beranda / Part Stock / Edit</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ part.name }}</h1>
+        <CopyHeading :value="part.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ part.code }} · {{ part.serial }}</p>
       </div>
       <UButton to="/part-stock" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
@@ -114,6 +119,7 @@ useSeoMeta({ title: () => part.value ? `Edit ${part.value.name} · Space Asset` 
         <UFormField label="Barcode" class="sm:col-span-2">
           <UInput :model-value="part.barcode || ''" disabled class="w-full font-mono" />
         </UFormField>
+        <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="part.images" />
         <p v-if="formError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ formError }}</p>
         <div class="flex justify-end gap-2 sm:col-span-2">
           <UButton to="/part-stock" color="neutral" variant="outline" label="Batal" />

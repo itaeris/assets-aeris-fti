@@ -32,6 +32,7 @@ export interface Asset {
   book_value: number
   age_days: number
   activities?: Activity[]
+  images?: { id: number, name: string, url: string }[]
 }
 
 export interface AssetPayload {

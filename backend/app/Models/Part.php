@@ -25,4 +25,9 @@ class Part extends Model
     {
         return $this->hasMany(PartInstallation::class);
     }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(PartImage::class)->orderBy('sort_order')->orderBy('id');
+    }
 }

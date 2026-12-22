@@ -123,6 +123,7 @@ class OperationsService
             ]);
 
             $this->record($asset, 'assign', "Diserahkan ke {$employee->name} ({$employee->department})");
+            app(MediaStorage::class)->syncAssetMenu($asset->load('images'));
             $this->inventory->flush();
 
             return $asset->fresh();

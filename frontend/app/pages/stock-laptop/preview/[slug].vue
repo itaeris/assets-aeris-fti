@@ -53,7 +53,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs text-dimmed">Beranda / Stock Laptop / Preview</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ asset.name }}</h1>
+        <CopyHeading :value="asset.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
       <div class="flex gap-2">
@@ -64,20 +64,22 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
 
     <UCard>
       <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-        <div><dt class="text-xs text-dimmed">Kode</dt><dd class="font-mono font-medium">{{ asset.code }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Serial</dt><dd class="font-mono font-medium">{{ asset.serial }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Merek</dt><dd class="font-medium">{{ asset.brand }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Barcode</dt><dd class="font-mono font-medium">{{ labelCode }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Prosesor</dt><dd class="font-medium">{{ asset.processor || '-' }}</dd></div>
-        <div><dt class="text-xs text-dimmed">RAM</dt><dd class="font-medium">{{ asset.ram || '-' }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Storage</dt><dd class="font-medium">{{ asset.storage || '-' }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Spesifikasi</dt><dd class="font-medium">{{ assetSpecs(asset) }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Kondisi</dt><dd class="font-medium">{{ asset.condition }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Lokasi</dt><dd class="font-medium">{{ asset.location }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Tanggal beli</dt><dd class="font-medium">{{ formatDate(asset.purchase_date) }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Harga beli</dt><dd class="font-medium">{{ rupiah.format(asset.price) }}</dd></div>
+        <CopyField label="Kode" :value="asset.code" mono />
+        <CopyField label="Serial Number" :value="asset.serial" mono />
+        <CopyField label="Merek" :value="asset.brand" />
+        <CopyField label="Barcode" :value="labelCode" mono />
+        <CopyField label="Prosesor" :value="asset.processor" />
+        <CopyField label="RAM" :value="asset.ram" />
+        <CopyField label="Storage" :value="asset.storage" />
+        <CopyField label="Spesifikasi" :value="assetSpecs(asset)" />
+        <CopyField label="Kondisi" :value="asset.condition" />
+        <CopyField label="Lokasi" :value="asset.location" />
+        <CopyField label="Tanggal Beli" :value="formatDate(asset.purchase_date)" />
+        <CopyField label="Harga Beli" :value="rupiah.format(asset.price)" />
       </dl>
     </UCard>
+
+    <ImageGallery :images="asset.images" kind="assets" :owner-id="asset.id" />
 
     <div class="grid gap-4 lg:grid-cols-2 lg:items-stretch">
       <UCard class="h-full">

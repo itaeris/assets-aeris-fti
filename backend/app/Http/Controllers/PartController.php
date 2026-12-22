@@ -29,6 +29,7 @@ class PartController extends Controller
                 });
             })
             ->when($location !== '', fn ($query) => $query->where('location', $location))
+            ->with('images')
             ->orderBy('name')
             ->get()
             ->map(fn (Part $part) => $this->payload($part));
@@ -47,6 +48,7 @@ class PartController extends Controller
                     $query->orWhere('id', $identifier);
                 }
             })
+            ->with('images')
             ->firstOrFail();
 
         return response()->json($this->payload($part));
@@ -64,7 +66,7 @@ class PartController extends Controller
 
         $inventory->flush();
 
-        return response()->json($this->payload($part), 201);
+        return response()->json($this->payload($part->load('images')), 201);
     }
 
     public function update(Request $request, Part $part, InventoryService $inventory)
@@ -78,7 +80,7 @@ class PartController extends Controller
         $part->update($data);
         $inventory->flush();
 
-        return response()->json($this->payload($part->fresh()));
+        return response()->json($this->payload($part->fresh()->load('images')));
     }
 
     public function destroy(Part $part, InventoryService $inventory)
@@ -117,6 +119,13 @@ class PartController extends Controller
         return [
             ...$part->toArray(),
             'purchase_date' => $part->purchase_date?->toDateString(),
+            'images' => $part->relationLoaded('images')
+                ? $part->images->map(fn ($image) => [
+                    'id' => $image->id,
+                    'name' => $image->original_name,
+                    'url' => '/parts/'.$part->id.'/images/'.$image->id,
+                ])->values()
+                : [],
         ];
     }
 }

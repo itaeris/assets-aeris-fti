@@ -15,6 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'asset_storage' => env('ASSET_STORAGE_PATH', '/DATA/AppData/space-asset'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

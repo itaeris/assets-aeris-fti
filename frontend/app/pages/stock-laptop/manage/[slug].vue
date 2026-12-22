@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import type { Asset, Meta } from '~/types/inventory'
+import type { MediaImage } from '~/types/media'
 import { barcodeFromStockSlug } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
 const toast = useToast()
 const { bump } = useInventory()
+const { syncImages } = useMedia()
 const { data: meta } = useMetaData()
+const imageFiles = ref<File[]>([])
+const removedImages = ref<MediaImage[]>([])
 
 const { data: asset, status, error } = useApiFetch<Asset>(
   () => `${config.public.apiBase}/stock-laptops/${encodeURIComponent(barcodeFromStockSlug(String(route.params.slug)))}`,
@@ -76,6 +80,7 @@ async function save() {
         barcode: form.barcode || null
       }
     })
+    await syncImages('assets', asset.value.id, imageFiles.value, removedImages.value)
     bump()
     toast.add({ title: 'Laptop diperbarui', color: 'success' })
     await navigateTo('/stock-laptop')
@@ -107,7 +112,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs text-dimmed">Beranda / Stock Laptop / Edit</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ asset.name }}</h1>
+        <CopyHeading :value="asset.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
       <UButton to="/stock-laptop" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
@@ -162,6 +167,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Garansi Berakhir">
           <AppDatePicker v-model="form.warranty_end" clearable placeholder="Opsional" />
         </UFormField>
+        <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="asset.images" />
         <p v-if="formError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ formError }}</p>
         <div class="flex justify-end gap-2 sm:col-span-2">
           <UButton to="/stock-laptop" color="neutral" variant="outline" label="Batal" />

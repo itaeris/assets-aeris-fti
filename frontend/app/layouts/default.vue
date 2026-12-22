@@ -4,9 +4,6 @@ import { appMenus } from '~/utils/menus'
 
 const route = useRoute()
 const { user, logout } = useAuth()
-const { data: dashboard } = await useDashboardData()
-
-const attention = computed(() => (dashboard.value?.warranties.length ?? 0) + (dashboard.value?.maintenance.length ?? 0))
 const initials = computed(() => (user.value?.name ?? 'SA').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase())
 
 const items = computed<NavigationMenuItem[]>(() => appMenus
@@ -58,9 +55,7 @@ const profileItems = computed(() => [[
             <UDashboardSidebarCollapse />
           </template>
           <template #right>
-            <UButton to="/#peringatan" color="neutral" variant="ghost" icon="i-lucide-bell" class="relative">
-              <UBadge v-if="attention" color="error" size="sm" class="absolute -top-1 -right-1">{{ attention }}</UBadge>
-            </UButton>
+            <NotificationBell />
             <UColorModeButton />
             <UDropdownMenu :items="profileItems">
               <button type="button" class="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-elevated">

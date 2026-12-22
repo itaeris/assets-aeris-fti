@@ -43,7 +43,7 @@ class InventoryService
 
     public function query(array $filters): Builder
     {
-        $query = Asset::query();
+        $query = Asset::query()->with('images');
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
@@ -157,6 +157,8 @@ class InventoryService
             if ($previousStatus === $asset->status && $previousAssignee === $asset->assigned_to) {
                 $this->record($asset, 'edit', 'Data aset diperbarui');
             }
+
+            app(MediaStorage::class)->syncAssetMenu($asset->load('images'));
 
             $this->flush();
 

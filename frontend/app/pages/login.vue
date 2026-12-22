@@ -52,7 +52,7 @@ useSeoMeta({ title: 'Masuk · Space Asset' })
 
       <div class="login-copy">
         <p class="login-kicker">{{ greeting }}</p>
-        <h1>Inventaris aset<br>khusus untuk<br><span>kamu.</span></h1>
+        <h1>Inventaris aset<br>untuk<br><span>tim IT.</span></h1>
         <p class="login-lead">Kelola stok, perangkat, dan lisensi dalam satu tempat.</p>
       </div>
 

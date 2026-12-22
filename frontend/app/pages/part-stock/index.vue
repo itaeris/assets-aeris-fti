@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import type { Part } from '~/types/operations'
+import type { MediaImage } from '~/types/media'
 import { partStockPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { syncImages } = useMedia()
+const imageFiles = ref<File[]>([])
+const removedImages = ref<MediaImage[]>([])
 const search = ref('')
 const location = ref('all')
 const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
@@ -22,12 +26,15 @@ const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
 
 function startCreate() {
   Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', purchase_date: today, notes: '' })
+  imageFiles.value = []
+  removedImages.value = []
   open.value = true
 }
 
 async function save() {
-  await send('/parts', { method: 'POST', body: form })
-  toast.add({ title: 'Suku cadang disimpan', color: 'success' })
+  const saved = await send<Part>('/parts', { method: 'POST', body: form })
+  await syncImages('parts', saved.id, imageFiles.value, removedImages.value)
+  toast.add({ title: 'Part disimpan', color: 'success' })
   open.value = false
 }
 
@@ -79,8 +86,13 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
             </tr>
             <tr v-for="part in data?.data" :key="part.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">
-                <div class="font-medium">{{ part.name }}</div>
-                <div class="font-mono text-xs text-dimmed">{{ part.code }}</div>
+                <div class="flex items-center gap-3">
+                  <RowThumb :images="part.images" :alt="part.name" />
+                  <div>
+                    <div class="font-medium">{{ part.name }}</div>
+                    <div class="font-mono text-xs text-dimmed">{{ part.code }}</div>
+                  </div>
+                </div>
               </td>
               <td class="px-4 py-3 font-mono text-xs">{{ part.serial || '-' }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ part.barcode || '-' }}</td>
@@ -112,6 +124,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>
           <UFormField label="Tanggal beli" required><AppDatePicker v-model="form.purchase_date" /></UFormField>
           <UFormField label="Catatan" class="sm:col-span-2"><UInput v-model="form.notes" class="w-full" /></UFormField>
+          <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" />
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
             <UButton type="submit" label="Simpan" />

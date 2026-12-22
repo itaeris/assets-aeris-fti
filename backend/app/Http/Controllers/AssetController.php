@@ -30,19 +30,19 @@ class AssetController extends Controller
 
     public function show(Asset $asset)
     {
-        return new AssetResource($asset->load('activities'));
+        return new AssetResource($asset->load(['activities', 'images']));
     }
 
     public function store(AssetRequest $request)
     {
         $asset = $this->inventory->create($request->validated());
 
-        return (new AssetResource($asset))->response()->setStatusCode(201);
+        return (new AssetResource($asset->load('images')))->response()->setStatusCode(201);
     }
 
     public function update(AssetRequest $request, Asset $asset)
     {
-        return new AssetResource($this->inventory->update($asset, $request->validated()));
+        return new AssetResource($this->inventory->update($asset, $request->validated())->load('images'));
     }
 
     public function export(Request $request): StreamedResponse

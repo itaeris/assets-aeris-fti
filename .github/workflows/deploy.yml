@@ -92,6 +92,7 @@ jobs:
             ENV_FILE=/opt/space-asset/backend.env
 
             mkdir -p /opt/space-asset
+            mkdir -p /DATA/AppData/space-asset/stock-laptop /DATA/AppData/space-asset/hardware-asset /DATA/AppData/space-asset/part-stock
             umask 077
             printf '%s\n' "$PROD_ENV" > "$ENV_FILE"
             chmod 600 "$ENV_FILE"
@@ -143,6 +144,7 @@ jobs:
               --add-host=host.docker.local:host-gateway \
               --restart unless-stopped \
               -p 2445:80 \
+              -v /DATA/AppData/space-asset:/DATA/AppData/space-asset \
               --env-file "$ENV_FILE" \
               "${IMAGE}:backend"
 

@@ -40,6 +40,11 @@ class Asset extends Model
         return $this->hasMany(AssetActivity::class)->orderByDesc('occurred_on')->orderByDesc('id');
     }
 
+    public function images(): HasMany
+    {
+        return $this->hasMany(AssetImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function repairs(): HasMany
     {
         return $this->hasMany(Repair::class);

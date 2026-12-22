@@ -130,7 +130,7 @@ useSeoMeta({ title: 'Pengaturan · Space Asset' })
 </script>
 
 <template>
-  <div v-if="!ready" class="max-w-3xl space-y-4">
+  <div v-if="!ready" class="w-full space-y-4">
     <div class="space-y-2">
       <USkeleton class="h-3 w-36" />
       <USkeleton class="h-8 w-40" />
@@ -146,7 +146,7 @@ useSeoMeta({ title: 'Pengaturan · Space Asset' })
     </UCard>
   </div>
 
-  <div v-else class="max-w-3xl space-y-4">
+  <div v-else class="w-full space-y-4">
     <div>
       <p class="text-xs text-dimmed">Beranda / Pengaturan</p>
       <h1 class="mt-1 text-2xl font-bold tracking-tight">Pengaturan</h1>

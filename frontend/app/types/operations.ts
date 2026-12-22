@@ -22,6 +22,7 @@ export interface Part {
   location: string | null
   purchase_date: string | null
   notes: string | null
+  images?: { id: number, name: string, url: string }[]
 }
 
 export interface PartInstallation {

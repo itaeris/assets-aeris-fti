@@ -26,7 +26,7 @@ class StockLaptopController extends Controller
             })
             ->firstOrFail();
 
-        return new AssetResource($asset->load('activities'));
+        return new AssetResource($asset->load(['activities', 'images']));
     }
 
     public function destroy(Asset $asset, InventoryService $inventory)

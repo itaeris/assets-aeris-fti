@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AssetImageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExchangeRateController;
 use App\Http\Controllers\HandoverController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MaintenanceJobController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PartController;
+use App\Http\Controllers\PartImageController;
 use App\Http\Controllers\PartInstallationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\RentalController;
@@ -42,6 +44,10 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::post('/assets', [AssetController::class, 'store']);
         Route::get('/assets/{asset}', [AssetController::class, 'show']);
         Route::put('/assets/{asset}', [AssetController::class, 'update']);
+        Route::post('/assets/{asset}/images', [AssetImageController::class, 'store']);
+        Route::get('/assets/{asset}/images/{image}', [AssetImageController::class, 'show'])->scopeBindings();
+        Route::put('/assets/{asset}/images/{image}', [AssetImageController::class, 'update'])->scopeBindings();
+        Route::delete('/assets/{asset}/images/{image}', [AssetImageController::class, 'destroy'])->scopeBindings();
         Route::get('/loans', [LoanController::class, 'index']);
         Route::get('/maintenance-jobs', [MaintenanceJobController::class, 'index']);
 
@@ -56,6 +62,10 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
 
         Route::get('/parts', [PartController::class, 'index']);
         Route::post('/parts', [PartController::class, 'store']);
+        Route::post('/parts/{part}/images', [PartImageController::class, 'store']);
+        Route::get('/parts/{part}/images/{image}', [PartImageController::class, 'show'])->scopeBindings();
+        Route::put('/parts/{part}/images/{image}', [PartImageController::class, 'update'])->scopeBindings();
+        Route::delete('/parts/{part}/images/{image}', [PartImageController::class, 'destroy'])->scopeBindings();
         Route::get('/parts/{identifier}', [PartController::class, 'show'])->where('identifier', '[A-Za-z0-9._-]+');
         Route::put('/parts/{part}', [PartController::class, 'update']);
         Route::delete('/parts/{part}', [PartController::class, 'destroy']);

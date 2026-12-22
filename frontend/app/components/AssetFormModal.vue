@@ -1,14 +1,19 @@
 <script setup lang="ts">
 import type { Meta } from '~/types/inventory'
 
+import type { MediaImage } from '~/types/media'
+
 const config = useRuntimeConfig()
 const toast = useToast()
 const { formOpen, editing, bump } = useInventory()
 const { data: meta } = useMetaData()
+const { syncImages } = useMedia()
 
 const error = ref('')
 const saving = ref(false)
 const today = new Date().toISOString().slice(0, 10)
+const imageFiles = ref<File[]>([])
+const removedImages = ref<MediaImage[]>([])
 
 function blank() {
   const end = new Date()
@@ -37,6 +42,8 @@ const form = reactive(blank())
 
 watch(formOpen, (open) => {
   error.value = ''
+  imageFiles.value = []
+  removedImages.value = []
   const asset = editing.value
   if (!open) return
   Object.assign(form, asset
@@ -69,10 +76,11 @@ async function submit() {
   try {
     const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, ram: form.ram || null, storage: form.storage || null, barcode: form.barcode || null }
     const id = editing.value?.id
-    await apiFetch(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
+    const saved = await apiFetch<{ id?: number, data?: { id: number } }>(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
       method: id ? 'PUT' : 'POST',
       body
     })
+    await syncImages('assets', saved.data?.id ?? saved.id ?? id!, imageFiles.value, removedImages.value)
     toast.add({ title: id ? 'Aset diperbarui' : 'Aset berhasil ditambahkan', color: 'success' })
     formOpen.value = false
     bump()
@@ -86,10 +94,15 @@ async function submit() {
 </script>
 
 <template>
-  <UModal v-model:open="formOpen" :title="editing ? `Edit Aset ${editing.code}` : 'Tambah Aset'" :description="editing ? editing.name : 'Isi data perangkat keras baru'">
+  <UModal
+    v-model:open="formOpen"
+    :title="editing ? `Edit Aset ${editing.code}` : 'Tambah Aset'"
+    :description="editing ? editing.name : 'Isi data perangkat keras baru'"
+    :ui="{ content: 'sm:max-w-3xl' }"
+  >
     <template #body>
-      <form id="asset-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="submit">
-        <UFormField label="Nama / Model" required class="sm:col-span-2">
+      <form id="asset-form" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" @submit.prevent="submit">
+        <UFormField label="Nama / Model" required class="sm:col-span-2 lg:col-span-3">
           <UInput v-model="form.name" class="w-full" placeholder="cth. Dell Latitude 5440" />
         </UFormField>
         <UFormField label="Kategori" required>
@@ -98,26 +111,26 @@ async function submit() {
         <UFormField label="Merek" required>
           <UInput v-model="form.brand" class="w-full" />
         </UFormField>
+        <UFormField label="Status">
+          <USelect v-model="form.status" :items="lists?.statuses ?? []" class="w-full" />
+        </UFormField>
         <UFormField label="Prosesor">
           <UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" />
         </UFormField>
         <UFormField label="RAM">
           <UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" />
         </UFormField>
-        <UFormField label="Storage" class="sm:col-span-2">
+        <UFormField label="Storage">
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
         </UFormField>
         <UFormField label="Barcode">
-          <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Kosongkan untuk membuat otomatis" />
+          <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Otomatis jika kosong" />
         </UFormField>
         <UFormField label="Serial Number" required>
           <UInput v-model="form.serial" class="w-full font-mono" />
         </UFormField>
         <UFormField label="Harga Beli (Rp)" required>
           <UInput v-model.number="form.price" type="number" min="0" step="1000" class="w-full" />
-        </UFormField>
-        <UFormField label="Status">
-          <USelect v-model="form.status" :items="lists?.statuses ?? []" class="w-full" />
         </UFormField>
         <UFormField label="Kondisi">
           <USelect v-model="form.condition" :items="lists?.conditions ?? []" class="w-full" />
@@ -128,7 +141,7 @@ async function submit() {
         <UFormField label="Pengguna">
           <UInput v-model="form.assigned_to" class="w-full" placeholder="Kosongkan jika belum di-assign" />
         </UFormField>
-        <UFormField label="Lokasi" class="sm:col-span-2">
+        <UFormField label="Lokasi">
           <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />
         </UFormField>
         <UFormField label="Tanggal Beli" required>
@@ -137,7 +150,8 @@ async function submit() {
         <UFormField label="Garansi Berakhir">
           <AppDatePicker v-model="form.warranty_end" clearable placeholder="Opsional" />
         </UFormField>
-        <p v-if="error" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ error }}</p>
+        <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="editing?.images" compact />
+        <p v-if="error" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error col-span-full">{{ error }}</p>
       </form>
     </template>
     <template #footer>

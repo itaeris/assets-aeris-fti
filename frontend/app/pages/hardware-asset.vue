@@ -85,8 +85,13 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
             </tr>
             <tr v-for="asset in data?.data" :key="asset.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">
-                <div class="font-medium">{{ asset.name }}</div>
-                <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
+                <div class="flex items-center gap-3">
+                  <RowThumb :images="asset.images" :alt="asset.name" />
+                  <div>
+                    <div class="font-medium">{{ asset.name }}</div>
+                    <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
+                  </div>
+                </div>
               </td>
               <td class="px-4 py-3">{{ asset.assigned_to }}</td>
               <td class="px-4 py-3">{{ asset.department }}</td>
@@ -94,8 +99,9 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
               <td class="px-4 py-3 text-right">
+                <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="`/hardware-asset/preview/${asset.id}`" />
+                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="`/hardware-asset/manage/${asset.id}`" />
                 <UButton icon="i-lucide-barcode" color="neutral" variant="ghost" size="sm" @click="barcodeAsset = asset; barcode = asset.barcode || asset.code" />
-                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" @click="startEdit(asset)" />
                 <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(asset)" />
               </td>
             </tr>

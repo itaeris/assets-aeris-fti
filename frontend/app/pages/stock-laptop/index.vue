@@ -66,8 +66,13 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
             </tr>
             <tr v-for="asset in data?.data" :key="asset.id" class="border-b border-default last:border-0 hover:bg-elevated">
               <td class="px-4 py-3">
-                <div class="font-medium">{{ asset.name }}</div>
-                <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
+                <div class="flex items-center gap-3">
+                  <RowThumb :images="asset.images" :alt="asset.name" />
+                  <div>
+                    <div class="font-medium">{{ asset.name }}</div>
+                    <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
+                  </div>
+                </div>
               </td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.serial }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>

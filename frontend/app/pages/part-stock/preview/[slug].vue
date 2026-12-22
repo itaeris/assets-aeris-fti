@@ -52,7 +52,7 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs text-dimmed">Beranda / Part Stock / Preview</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">{{ part.name }}</h1>
+        <CopyHeading :value="part.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ part.code }} · {{ part.serial }}</p>
       </div>
       <div class="flex gap-2">
@@ -63,24 +63,26 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
 
     <UCard>
       <dl class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-        <div><dt class="text-xs text-dimmed">Kode</dt><dd class="font-mono font-medium">{{ part.code }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Serial</dt><dd class="font-mono font-medium">{{ part.serial || '-' }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Barcode</dt><dd class="font-mono font-medium">{{ labelCode }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Kategori</dt><dd class="font-medium">{{ part.category }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Spesifikasi</dt><dd class="font-medium">{{ part.spec || '-' }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Qty</dt><dd class="font-medium">{{ part.quantity }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Lokasi</dt><dd class="font-medium">{{ part.location || '-' }}</dd></div>
-        <div><dt class="text-xs text-dimmed">Tanggal beli</dt><dd class="font-medium">{{ formatDate(part.purchase_date) }}</dd></div>
-        <div class="sm:col-span-2"><dt class="text-xs text-dimmed">Catatan</dt><dd class="font-medium">{{ part.notes || '-' }}</dd></div>
+        <CopyField label="Kode" :value="part.code" mono />
+        <CopyField label="Serial" :value="part.serial" mono />
+        <CopyField label="Barcode" :value="labelCode" mono />
+        <CopyField label="Kategori" :value="part.category" />
+        <CopyField label="Spesifikasi" :value="part.spec" />
+        <CopyField label="Qty" :value="part.quantity" />
+        <CopyField label="Lokasi" :value="part.location" />
+        <CopyField label="Tanggal beli" :value="formatDate(part.purchase_date)" />
+        <CopyField label="Catatan" :value="part.notes" wide />
       </dl>
     </UCard>
+
+    <ImageGallery :images="part.images" kind="parts" :owner-id="part.id" />
 
     <div class="grid gap-4 lg:grid-cols-2 lg:items-stretch">
       <UCard class="h-full">
         <p class="text-xs text-dimmed">Stok</p>
         <p class="mt-1 text-xl font-bold tracking-tight">{{ part.quantity }} tersedia</p>
         <p class="mt-1 text-sm text-muted">
-          {{ part.location ? `Suku cadang ini disimpan di ${part.location}.` : 'Lokasi penyimpanan belum diisi.' }}
+          {{ part.location ? `Part ini disimpan di ${part.location}.` : 'Lokasi penyimpanan belum diisi.' }}
         </p>
       </UCard>
 
