@@ -139,11 +139,8 @@ async function savePayment() {
   }
 }
 
-async function attachInvoice(paymentId: number, event: Event) {
+async function attachInvoice(paymentId: number, file: File) {
   if (!subscription.value) return
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
   if (!file) return
 
   invoiceBusy.value = paymentId
@@ -190,11 +187,6 @@ async function removeInvoice(paymentId: number) {
   } finally {
     invoiceBusy.value = null
   }
-}
-
-function onPayInvoice(event: Event) {
-  const input = event.target as HTMLInputElement
-  payForm.invoice = input.files?.[0] ?? null
 }
 
 useSeoMeta({ title: () => subscription.value ? `Edit ${subscription.value.name} · Space Asset` : 'Edit langganan · Space Asset' })
@@ -279,8 +271,8 @@ useSeoMeta({ title: () => subscription.value ? `Edit ${subscription.value.name} 
         <UFormField label="Metode pembayaran">
           <USelect v-model="payForm.payment_method" :items="paymentMethods" class="w-full" />
         </UFormField>
-        <UFormField label="Invoice">
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" class="block w-full text-sm" @change="onPayInvoice">
+        <UFormField label="Invoice" class="sm:col-span-2">
+          <FileDropzone v-model="payForm.invoice" />
         </UFormField>
         <div class="flex justify-end sm:col-span-2">
           <UButton type="submit" :loading="paying" label="Simpan tagihan" />
@@ -323,10 +315,13 @@ useSeoMeta({ title: () => subscription.value ? `Edit ${subscription.value.name} 
                     :label="row.invoice_original_name || 'Lihat'"
                     @click="openInvoice(row.id)"
                   />
-                  <label class="inline-flex">
-                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" class="hidden" :disabled="invoiceBusy === row.id" @change="attachInvoice(row.id, $event)">
-                    <UButton as="span" size="xs" color="neutral" variant="outline" :loading="invoiceBusy === row.id" :label="row.has_invoice ? 'Ganti' : 'Attach'" />
-                  </label>
+                  <FileDropzone
+                    compact
+                    class="w-40"
+                    :disabled="invoiceBusy === row.id"
+                    :label="row.has_invoice ? 'Drop untuk ganti' : 'Drop PDF / upload'"
+                    @pick="file => attachInvoice(row.id, file)"
+                  />
                   <UButton
                     v-if="row.has_invoice"
                     size="xs"
