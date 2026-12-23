@@ -6,6 +6,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\ExchangeRateService;
 use App\Services\InventoryService;
+use App\Services\MediaStorage;
 use App\Services\OperationsService;
 use App\Support\AssetCatalog;
 use App\Support\OperationsCatalog;
@@ -75,6 +76,17 @@ class SubscriptionController extends Controller
         return response()->json($payload);
     }
 
+    public function show(string $identifier, ExchangeRateService $exchangeRates)
+    {
+        $subscription = $this->findSubscription($identifier);
+        $subscription->load(['payments' => fn ($query) => $query->orderByDesc('paid_on')->orderByDesc('id')]);
+
+        return response()->json([
+            ...$this->present($subscription, $this->rate($exchangeRates)['rate']),
+            'payments' => $subscription->payments->map(fn (SubscriptionPayment $payment) => $this->presentPayment($payment))->values(),
+        ]);
+    }
+
     public function store(Request $request, InventoryService $inventory, ExchangeRateService $exchangeRates, OperationsService $operations)
     {
         $subscription = Subscription::query()->create($this->payload($request));
@@ -100,7 +112,7 @@ class SubscriptionController extends Controller
         return response()->json(['message' => 'Langganan dipindahkan ke Trash Bin.']);
     }
 
-    public function pay(Request $request, Subscription $subscription, OperationsService $operations)
+    public function pay(Request $request, Subscription $subscription, OperationsService $operations, MediaStorage $media)
     {
         $data = $request->validate([
             'paid_on' => ['required', 'date'],
@@ -110,9 +122,51 @@ class SubscriptionController extends Controller
             'period_start' => ['nullable', 'date'],
             'period_end' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:255'],
+            'invoice' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'invoice.mimes' => 'Invoice harus berupa PDF atau gambar.',
+            'invoice.max' => 'Ukuran invoice maksimal 10 MB.',
         ]);
 
-        return response()->json($operations->recordPayment($subscription, $data), 201);
+        $payment = $operations->recordPayment($subscription, $data);
+
+        if ($request->hasFile('invoice')) {
+            $media->storeInvoice($subscription, $payment, $request->file('invoice'));
+        }
+
+        return response()->json($this->presentPayment($payment->fresh()), 201);
+    }
+
+    public function storeInvoice(Request $request, Subscription $subscription, SubscriptionPayment $payment, MediaStorage $media)
+    {
+        abort_unless($payment->subscription_id === $subscription->id, 404);
+
+        $data = $request->validate([
+            'invoice' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'invoice.required' => 'Pilih file invoice.',
+            'invoice.mimes' => 'Invoice harus berupa PDF atau gambar.',
+            'invoice.max' => 'Ukuran invoice maksimal 10 MB.',
+        ]);
+
+        $media->storeInvoice($subscription, $payment, $data['invoice']);
+
+        return response()->json($this->presentPayment($payment->fresh()));
+    }
+
+    public function showInvoice(Subscription $subscription, SubscriptionPayment $payment, MediaStorage $media)
+    {
+        abort_unless($payment->subscription_id === $subscription->id, 404);
+
+        return $media->invoiceResponse($payment);
+    }
+
+    public function destroyInvoice(Subscription $subscription, SubscriptionPayment $payment, MediaStorage $media)
+    {
+        abort_unless($payment->subscription_id === $subscription->id, 404);
+        $media->deleteInvoice($payment);
+
+        return response()->json($this->presentPayment($payment->fresh()));
     }
 
     public function decide(Request $request, Subscription $subscription, OperationsService $operations, ExchangeRateService $exchangeRates)
@@ -228,5 +282,36 @@ class SubscriptionController extends Controller
             'notes' => $subscription->notes,
             'days_left' => $subscription->next_due_on ? (int) today()->diffInDays($subscription->next_due_on, false) : null,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentPayment(SubscriptionPayment $payment): array
+    {
+        return [
+            'id' => $payment->id,
+            'paid_on' => $payment->paid_on?->toDateString(),
+            'amount' => (float) $payment->amount,
+            'currency' => $payment->currency,
+            'payment_method' => $payment->payment_method,
+            'period_start' => $payment->period_start?->toDateString(),
+            'period_end' => $payment->period_end?->toDateString(),
+            'notes' => $payment->notes,
+            'invoice_original_name' => $payment->invoice_original_name,
+            'has_invoice' => filled($payment->invoice_path),
+        ];
+    }
+
+    private function findSubscription(string $identifier): Subscription
+    {
+        $id = $identifier;
+        if (str_contains($identifier, '+')) {
+            $id = substr($identifier, strrpos($identifier, '+') + 1);
+        }
+
+        abort_unless(ctype_digit($id), 404);
+
+        return Subscription::query()->findOrFail((int) $id);
     }
 }

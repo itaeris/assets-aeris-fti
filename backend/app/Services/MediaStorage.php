@@ -6,6 +6,8 @@ use App\Models\Asset;
 use App\Models\AssetImage;
 use App\Models\Part;
 use App\Models\PartImage;
+use App\Models\Subscription;
+use App\Models\SubscriptionPayment;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -107,6 +109,66 @@ class MediaStorage
         return response()->file($path);
     }
 
+    public function storeInvoice(Subscription $subscription, SubscriptionPayment $payment, UploadedFile $file): void
+    {
+        $this->deleteInvoice($payment);
+
+        $period = $this->invoicePeriod($subscription, $payment);
+        $directory = $this->path('subscriptions/'.$subscription->id.'/'.$period);
+        File::ensureDirectoryExists($directory);
+        abort_unless(is_dir($directory) && is_writable($directory), 500, 'Folder invoice tidak bisa ditulis.');
+
+        $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'pdf');
+        $filename = Str::uuid()->toString().'.'.$extension;
+        $file->move($directory, $filename);
+        abort_unless(is_file($directory.'/'.$filename), 500, 'Invoice gagal disimpan ke server.');
+
+        $payment->update([
+            'invoice_path' => 'subscriptions/'.$subscription->id.'/'.$period.'/'.$filename,
+            'invoice_original_name' => $file->getClientOriginalName(),
+        ]);
+    }
+
+    public function invoiceResponse(SubscriptionPayment $payment): BinaryFileResponse
+    {
+        $path = $this->invoiceAbsolutePath($payment);
+        abort_unless($path && File::exists($path), 404, 'Invoice tidak ditemukan.');
+
+        return response()->file($path, [
+            'Content-Disposition' => 'inline; filename="'.addslashes((string) $payment->invoice_original_name).'"',
+        ]);
+    }
+
+    public function deleteInvoice(SubscriptionPayment $payment): void
+    {
+        $path = $this->invoiceAbsolutePath($payment);
+        if ($path && File::exists($path)) {
+            File::delete($path);
+        }
+
+        if ($payment->invoice_path || $payment->invoice_original_name) {
+            $payment->forceFill([
+                'invoice_path' => null,
+                'invoice_original_name' => null,
+            ])->save();
+        }
+    }
+
+    public function deleteSubscriptionDirectory(Subscription $subscription): void
+    {
+        $directory = $this->path('subscriptions/'.$subscription->id);
+        if (File::isDirectory($directory)) {
+            File::deleteDirectory($directory);
+        }
+    }
+
+    public function invoicePeriod(Subscription $subscription, SubscriptionPayment $payment): string
+    {
+        $date = $payment->period_start ?? $payment->paid_on ?? today();
+
+        return $subscription->billing_cycle === 'yearly' ? $date->format('Y') : $date->format('Y-m');
+    }
+
     /**
      * @return array{menu: string, filename: string, original_name: string}
      */
@@ -126,6 +188,16 @@ class MediaStorage
             'filename' => $filename,
             'original_name' => $file->getClientOriginalName(),
         ];
+    }
+
+    private function invoiceAbsolutePath(SubscriptionPayment $payment): ?string
+    {
+        $relative = (string) $payment->invoice_path;
+        if ($relative === '' || str_contains($relative, '..') || ! str_starts_with($relative, 'subscriptions/')) {
+            return null;
+        }
+
+        return $this->root().'/'.$relative;
     }
 
     private function path(string $menu, ?string $filename = null): string

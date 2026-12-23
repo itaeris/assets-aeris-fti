@@ -80,9 +80,13 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::get('/exchange-rates/usd-idr', ExchangeRateController::class);
         Route::get('/subscriptions', [SubscriptionController::class, 'index']);
         Route::post('/subscriptions', [SubscriptionController::class, 'store']);
+        Route::get('/subscriptions/{identifier}', [SubscriptionController::class, 'show'])->where('identifier', '[A-Za-z0-9._+-]+');
         Route::put('/subscriptions/{subscription}', [SubscriptionController::class, 'update']);
         Route::delete('/subscriptions/{subscription}', [SubscriptionController::class, 'destroy']);
         Route::post('/subscriptions/{subscription}/payments', [SubscriptionController::class, 'pay']);
+        Route::post('/subscriptions/{subscription}/payments/{payment}/invoice', [SubscriptionController::class, 'storeInvoice'])->scopeBindings();
+        Route::get('/subscriptions/{subscription}/payments/{payment}/invoice', [SubscriptionController::class, 'showInvoice'])->scopeBindings();
+        Route::delete('/subscriptions/{subscription}/payments/{payment}/invoice', [SubscriptionController::class, 'destroyInvoice'])->scopeBindings();
         Route::post('/subscriptions/{subscription}/decision', [SubscriptionController::class, 'decide']);
         Route::post('/subscriptions/{subscription}/discontinue', [SubscriptionController::class, 'discontinue']);
         Route::post('/subscriptions/{subscription}/reactivate', [SubscriptionController::class, 'reactivate']);

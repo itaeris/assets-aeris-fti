@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import type { ExchangeRate, Subscription, SubscriptionPayment } from '~/types/operations'
-import { dollar, formatDate, formatMoney, rupiah } from '~/utils/format'
+import { dollar, formatDate, formatMoney, rupiah, subscriptionPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const view = ref('monthly')
 const open = ref(false)
-const editing = ref<Subscription | null>(null)
-const preview = ref<Subscription | null>(null)
 const paying = ref<Subscription | null>(null)
 const today = new Date().toISOString().slice(0, 10)
 const payForm = reactive({
@@ -105,38 +103,13 @@ const hasTrackerRows = computed(() => subscriptions.value.some(row => row.cost_m
 const history = computed(() => (view.value === 'history' ? (data.value?.data as SubscriptionPayment[] | undefined) ?? [] : []))
 
 function startCreate() {
-  editing.value = null
   Object.assign(form, blankForm())
   open.value = true
 }
 
-function startEdit(row: Subscription) {
-  editing.value = row
-  Object.assign(form, {
-    name: row.name,
-    vendor: row.vendor,
-    website_url: row.website_url ?? '',
-    usage_reason: row.usage_reason ?? '',
-    department: row.department,
-    billing_cycle: row.billing_cycle,
-    cost_mode: row.cost_mode ?? 'fixed',
-    currency: row.currency,
-    payment_method: row.payment_method ?? 'cc',
-    amount: row.cost_mode === 'variable' ? (row.estimated_amount ?? row.amount) : row.amount,
-    started_on: row.started_on.slice(0, 10),
-    notes: row.notes ?? ''
-  })
-  open.value = true
-}
-
 async function save() {
-  if (editing.value) {
-    await send(`/subscriptions/${editing.value.id}`, { method: 'PUT', body: form })
-    toast.add({ title: 'Langganan diperbarui', color: 'success' })
-  } else {
-    await send('/subscriptions', { method: 'POST', body: form })
-    toast.add({ title: 'Langganan ditambahkan dan pembayaran tercatat', color: 'success' })
-  }
+  await send('/subscriptions', { method: 'POST', body: form })
+  toast.add({ title: 'Langganan ditambahkan dan pembayaran tercatat', color: 'success' })
   open.value = false
 }
 
@@ -334,7 +307,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
               v-for="row in subscriptions"
               :key="row.id"
               class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
-              @click="preview = row"
+              @click="navigateTo(subscriptionPath(row, 'preview'))"
             >
               <td class="px-4 py-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -364,8 +337,8 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
               </td>
               <td class="px-4 py-3 whitespace-nowrap" @click.stop>
                 <div class="flex items-center justify-end gap-1">
-                  <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" @click="preview = row" />
-                  <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" @click="startEdit(row)" />
+                  <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="subscriptionPath(row, 'preview')" />
+                  <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="subscriptionPath(row, 'manage')" />
                   <span v-if="hasTrackerRows" class="inline-flex size-7 items-center justify-center">
                     <UButton v-if="row.cost_mode === 'variable' && row.status !== 'discontinued'" icon="i-lucide-receipt" color="neutral" variant="ghost" size="sm" aria-label="Catat tagihan" @click="startPay(row)" />
                   </span>
@@ -383,43 +356,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
       </div>
     </UCard>
 
-    <UModal :open="!!preview" :title="preview?.name" @update:open="value => { if (!value) preview = null }">
-      <template #body>
-        <dl v-if="preview" class="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-          <div><dt class="text-xs text-dimmed">Vendor</dt><dd class="font-medium">{{ preview.vendor }}</dd></div>
-          <div><dt class="text-xs text-dimmed">Divisi</dt><dd class="font-medium">{{ preview.department }}</dd></div>
-          <div class="sm:col-span-2">
-            <dt class="text-xs text-dimmed">Link web</dt>
-            <dd class="font-medium">
-              <a v-if="preview.website_url" :href="preview.website_url" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">{{ preview.website_url }}</a>
-              <span v-else>-</span>
-            </dd>
-          </div>
-          <div class="sm:col-span-2"><dt class="text-xs text-dimmed">Alasan pakai service</dt><dd class="font-medium">{{ preview.usage_reason || '-' }}</dd></div>
-          <div><dt class="text-xs text-dimmed">Siklus</dt><dd class="font-medium">{{ preview.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' }}</dd></div>
-          <div><dt class="text-xs text-dimmed">Jenis biaya</dt><dd class="font-medium">{{ preview.cost_mode === 'variable' ? 'Berubah tiap periode' : 'Tetap' }}</dd></div>
-          <div><dt class="text-xs text-dimmed">Metode</dt><dd class="font-medium">{{ methodLabel(preview.payment_method) }}</dd></div>
-          <div>
-            <dt class="text-xs text-dimmed">{{ preview.cost_mode === 'variable' ? 'Tagihan terakhir' : 'Biaya' }}</dt>
-            <dd class="font-medium">
-              {{ formatMoney(preview.amount, preview.currency) }}
-              <span v-if="preview.currency === 'USD'" class="block text-xs font-normal text-dimmed">{{ rupiah.format(preview.amount_idr) }}</span>
-            </dd>
-          </div>
-          <div><dt class="text-xs text-dimmed">Status</dt><dd class="font-medium">{{ preview.status }}</dd></div>
-          <div><dt class="text-xs text-dimmed">Mulai</dt><dd class="font-medium">{{ formatDate(preview.started_on) }}</dd></div>
-          <div v-if="preview.notes" class="sm:col-span-2"><dt class="text-xs text-dimmed">Catatan</dt><dd class="font-medium">{{ preview.notes }}</dd></div>
-        </dl>
-      </template>
-      <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="outline" label="Tutup" @click="preview = null" />
-          <UButton icon="i-lucide-pencil" label="Edit" @click="preview && startEdit(preview); preview = null" />
-        </div>
-      </template>
-    </UModal>
-
-    <UModal v-model:open="open" :title="editing ? 'Edit langganan' : 'Tambah langganan'">
+    <UModal v-model:open="open" title="Tambah langganan">
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
@@ -455,7 +392,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           <UFormField label="Catatan" class="sm:col-span-2"><UInput v-model="form.notes" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
-            <UButton type="submit" :label="editing ? 'Simpan perubahan' : 'Simpan'" />
+            <UButton type="submit" label="Simpan" />
           </div>
         </form>
       </template>

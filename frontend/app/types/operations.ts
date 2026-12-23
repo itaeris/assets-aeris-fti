@@ -59,6 +59,7 @@ export interface Subscription {
   decision: string | null
   notes: string | null
   days_left: number | null
+  payments?: SubscriptionPayment[]
 }
 
 export interface SubscriptionPayment {
@@ -67,7 +68,11 @@ export interface SubscriptionPayment {
   currency?: 'IDR' | 'USD'
   payment_method?: 'cc' | 'va' | 'qris' | null
   amount: number
+  period_start?: string | null
+  period_end?: string | null
   notes: string | null
+  invoice_original_name?: string | null
+  has_invoice?: boolean
   subscription?: { id: number, name: string, status: string, vendor?: string, currency?: 'IDR' | 'USD' }
 }
 

@@ -4,6 +4,7 @@ const props = defineProps<{ path: string }>()
 const kind = computed(() => {
   if (props.path === '/') return 'dashboard'
   if (props.path === '/subscriptions') return 'subscriptions'
+  if (props.path.startsWith('/subscriptions/')) return 'detail'
   if (props.path === '/laporan') return 'report'
   if (props.path === '/pengaturan') return 'settings'
   if (props.path.startsWith('/asets/')) return 'detail'

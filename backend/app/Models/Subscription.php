@@ -35,6 +35,15 @@ class Subscription extends Model
         return $this->hasMany(SubscriptionReminder::class);
     }
 
+    protected static function booted(): void
+    {
+        static::forceDeleting(function (Subscription $subscription) {
+            $media = app(\App\Services\MediaStorage::class);
+            $subscription->payments()->get()->each(fn (SubscriptionPayment $payment) => $media->deleteInvoice($payment));
+            $media->deleteSubscriptionDirectory($subscription);
+        });
+    }
+
     public function isVariable(): bool
     {
         return ($this->cost_mode ?? 'fixed') === 'variable';

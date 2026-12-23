@@ -60,6 +60,26 @@ export function partStockPath(part: { name: string, barcode?: string | null, ser
   return `/part-stock/${page}/${encodeURIComponent(partStockSlug(part))}`
 }
 
+export function subscriptionSlug(subscription: { name: string, id: number }) {
+  const name = subscription.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/(^-|-$)/g, '') || 'langganan'
+  return `${name}+${subscription.id}`
+}
+
+export function subscriptionIdFromSlug(slug: string) {
+  return barcodeFromStockSlug(slug)
+}
+
+export function subscriptionPath(subscription: { name: string, id: number }, page: 'preview' | 'manage') {
+  return `/subscriptions/${page}/${encodeURIComponent(subscriptionSlug(subscription))}`
+}
+
 export function rupiahShort(value: number) {
   if (value >= 1e9) return `Rp ${(value / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 2 })} M`
   if (value >= 1e6) return `Rp ${(value / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`

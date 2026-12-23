@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['subscription_id', 'currency', 'payment_method', 'paid_on', 'amount', 'period_start', 'period_end', 'notes'])]
+#[Fillable(['subscription_id', 'currency', 'payment_method', 'paid_on', 'amount', 'period_start', 'period_end', 'notes', 'invoice_path', 'invoice_original_name'])]
 class SubscriptionPayment extends Model
 {
     use HasFactory;

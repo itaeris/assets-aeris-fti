@@ -390,6 +390,8 @@ class OperationsService
 
     public function recordPayment(Subscription $subscription, array $data): SubscriptionPayment
     {
+        unset($data['invoice']);
+
         $payment = $subscription->payments()->create([
             ...$data,
             'currency' => $data['currency'] ?? $subscription->currency ?? 'IDR',
