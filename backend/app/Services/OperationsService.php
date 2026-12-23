@@ -31,8 +31,17 @@ class OperationsService
 
         $inUse = Asset::query()->where('placement', 'assigned')->count();
         $stock = Asset::query()->where('placement', 'stock')->count();
+        $partStock = (int) Part::query()->sum('quantity');
         $subscriptions = Subscription::query()->where('status', '!=', 'discontinued')->count();
         $repairs = Repair::query()->whereIn('status', ['in_progress', 'unrepairable'])->count();
+
+        $partsByCategory = Part::query()
+            ->selectRaw('category, sum(quantity) as total')
+            ->groupBy('category')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($row) => ['name' => $row->category, 'quantity' => (int) $row->total])
+            ->all();
 
         $devicesByDivision = Asset::query()
             ->selectRaw('department, count(*) as total')
@@ -61,10 +70,12 @@ class OperationsService
             'kpis' => [
                 'in_use' => $inUse,
                 'stock' => $stock,
+                'part_stock' => $partStock,
                 'subscriptions' => $subscriptions,
                 'repairs' => $repairs,
             ],
             'devices_by_division' => $devicesByDivision,
+            'parts_by_category' => $partsByCategory,
             'software_by_division' => $softwareByDivision,
             'reminders' => SubscriptionReminder::query()
                 ->with('subscription:id,name,next_due_on,status,decision')
@@ -107,13 +118,15 @@ class OperationsService
         return DB::transaction(function () use ($asset, $data) {
             $employee = $this->findOrCreateEmployee($data['assigned_to'], $data['department']);
 
+            $inRepair = $asset->placement === 'repair';
+
             $asset->update([
                 'assigned_to' => $employee->name,
                 'employee_id' => $employee->id,
                 'department' => $data['department'],
                 'location' => $data['location'] ?? $asset->location,
-                'status' => 'Dipakai',
-                'placement' => 'assigned',
+                'status' => $inRepair ? $asset->status : 'Dipakai',
+                'placement' => $inRepair ? 'repair' : 'assigned',
                 'condition' => $data['condition'] ?? $asset->condition,
                 'processor' => $data['processor'] ?? $asset->processor,
                 'ram' => $data['ram'] ?? $asset->ram,

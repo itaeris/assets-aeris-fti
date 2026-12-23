@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Asset } from '~/types/inventory'
-import { stockLaptopPath } from '~/utils/format'
+import { hardwareAssetPath, stockLaptopPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -18,7 +18,7 @@ watch(asset, async (value) => {
     return
   }
 
-  await navigateTo(`/hardware-asset/preview/${value.id}`, { replace: true })
+  await navigateTo(hardwareAssetPath(value, 'preview'), { replace: true })
 }, { immediate: true })
 
 useSeoMeta({ title: 'Membuka aset · Space Asset' })

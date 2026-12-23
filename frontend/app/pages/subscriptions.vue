@@ -291,7 +291,12 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
             <tr v-if="!subscriptions.length">
               <td colspan="8" class="px-4 py-12 text-center text-dimmed">Tidak ada data pada tampilan ini.</td>
             </tr>
-            <tr v-for="row in subscriptions" :key="row.id" class="border-b border-default last:border-0">
+            <tr
+              v-for="row in subscriptions"
+              :key="row.id"
+              class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
+              @click="preview = row"
+            >
               <td class="px-4 py-3">
                 <div class="font-medium">{{ row.name }}</div>
                 <div class="text-xs text-dimmed">{{ row.vendor }}</div>
@@ -304,7 +309,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
               <td class="px-4 py-3">{{ formatDate(row.started_on) }}</td>
               <td class="px-4 py-3">{{ methodLabel(row.payment_method) }}</td>
               <td class="px-4 py-3">{{ row.status }}</td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3" @click.stop>
                 <a
                   v-if="row.website_url"
                   :href="row.website_url"
@@ -314,7 +319,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
                 >{{ row.website_url }}</a>
                 <span v-else class="text-dimmed">-</span>
               </td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3" @click.stop>
                 <div class="flex flex-wrap items-center justify-end gap-3">
                   <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" @click="preview = row" />
                   <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" @click="startEdit(row)" />

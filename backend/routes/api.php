@@ -58,6 +58,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::delete('/stock-laptops/{asset}', [StockLaptopController::class, 'destroy']);
 
         Route::get('/hardware-assets', [HardwareAssetController::class, 'index']);
+        Route::get('/hardware-assets/{identifier}', [HardwareAssetController::class, 'show'])->where('identifier', '[A-Za-z0-9._-]+');
         Route::put('/hardware-assets/{asset}', [HardwareAssetController::class, 'update']);
         Route::put('/hardware-assets/{asset}/barcode', [HardwareAssetController::class, 'updateBarcode']);
         Route::delete('/hardware-assets/{asset}', [HardwareAssetController::class, 'destroy']);
@@ -89,6 +90,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::get('/repairs', [RepairController::class, 'index']);
         Route::post('/repairs', [RepairController::class, 'store']);
         Route::post('/repairs/{repair}/complete', [RepairController::class, 'complete']);
+        Route::put('/repairs/{repair}', [RepairController::class, 'update']);
         Route::delete('/repairs/{repair}', [RepairController::class, 'destroy']);
 
         Route::get('/rentals', [RentalController::class, 'index']);

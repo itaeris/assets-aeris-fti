@@ -15,8 +15,8 @@ defineProps<{
       <USkeleton class="hidden h-9 w-72 md:block" />
     </div>
 
-    <div v-if="!chartsOnly" class="grid grid-cols-2 gap-3 xl:grid-cols-4 sm:gap-4">
-      <UCard v-for="n in 4" :key="n">
+    <div v-if="!chartsOnly" class="grid grid-cols-2 gap-3 xl:grid-cols-5 sm:gap-4">
+      <UCard v-for="n in 5" :key="n">
         <div class="flex items-start justify-between gap-3">
           <USkeleton class="h-4 w-24" />
           <USkeleton class="size-10 rounded-xl" />

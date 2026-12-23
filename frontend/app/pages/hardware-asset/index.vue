@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Asset, Page } from '~/types/inventory'
-import { assetSpecs } from '~/utils/format'
+import { assetSpecs, hardwareAssetPath, statusColor } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const search = ref('')
@@ -83,12 +83,20 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
             <tr v-if="!data?.data.length">
               <td colspan="7" class="px-4 py-12 text-center text-dimmed">Belum ada hardware yang dipakai.</td>
             </tr>
-            <tr v-for="asset in data?.data" :key="asset.id" class="border-b border-default last:border-0 hover:bg-elevated">
+            <tr
+              v-for="asset in data?.data"
+              :key="asset.id"
+              class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
+              @click="navigateTo(hardwareAssetPath(asset, 'preview'))"
+            >
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
                   <RowThumb :images="asset.images" :alt="asset.name" />
                   <div>
-                    <div class="font-medium">{{ asset.name }}</div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <div class="font-medium">{{ asset.name }}</div>
+                      <UBadge v-if="asset.placement === 'repair' || asset.status === 'Perbaikan'" :color="statusColor.Perbaikan" variant="subtle">Perbaikan</UBadge>
+                    </div>
                     <div class="font-mono text-xs text-dimmed">{{ asset.code }}</div>
                   </div>
                 </div>
@@ -98,9 +106,9 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
               <td class="max-w-48 truncate px-4 py-3 text-muted">{{ assetSpecs(asset) }}</td>
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
-              <td class="px-4 py-3 text-right">
-                <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="`/hardware-asset/preview/${asset.id}`" />
-                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="`/hardware-asset/manage/${asset.id}`" />
+              <td class="px-4 py-3 text-right" @click.stop>
+                <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="hardwareAssetPath(asset, 'preview')" />
+                <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="hardwareAssetPath(asset, 'manage')" />
                 <UButton icon="i-lucide-barcode" color="neutral" variant="ghost" size="sm" @click="barcodeAsset = asset; barcode = asset.barcode || asset.code" />
                 <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(asset)" />
               </td>

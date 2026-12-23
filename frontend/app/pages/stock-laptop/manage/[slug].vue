@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
-import { barcodeFromStockSlug } from '~/utils/format'
+import { barcodeFromStockSlug, hardwareAssetPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -73,6 +73,7 @@ async function save() {
         ...form,
         price: Number(form.price) || 0,
         assigned_to: form.assigned_to || null,
+        status: form.assigned_to ? 'Dipakai' : form.status,
         warranty_end: form.warranty_end || null,
         processor: form.processor || null,
         ram: form.ram || null,
@@ -83,7 +84,7 @@ async function save() {
     await syncImages('assets', asset.value.id, imageFiles.value, removedImages.value)
     bump()
     toast.add({ title: 'Laptop diperbarui', color: 'success' })
-    await navigateTo('/stock-laptop')
+    await navigateTo(form.assigned_to ? hardwareAssetPath({ ...asset.value, barcode: form.barcode || asset.value.barcode }, 'preview') : '/stock-laptop')
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
     formError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : (data?.message || 'Gagal menyimpan laptop')
@@ -157,6 +158,9 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         </UFormField>
         <UFormField label="Departemen">
           <USelect v-model="form.department" :items="lists?.departments ?? ['IT']" class="w-full" />
+        </UFormField>
+        <UFormField label="Pengguna" class="sm:col-span-2">
+          <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika masih di stok" />
         </UFormField>
         <UFormField label="Lokasi" class="sm:col-span-2">
           <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />

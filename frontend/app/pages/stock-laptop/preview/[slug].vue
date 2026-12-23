@@ -2,11 +2,22 @@
 import QRCode from 'qrcode'
 import type { Asset } from '~/types/inventory'
 import { barcodeSvg } from '~/utils/barcode'
-import { assetSpecs, barcodeFromStockSlug, formatDate, rupiah, stockLaptopPath } from '~/utils/format'
+import { assetSpecs, barcodeFromStockSlug, formatDate, hardwareAssetPath, rupiah, stockLaptopPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
+const toast = useToast()
+const { bump } = useInventory()
+const { data: meta } = useMetaData()
 const qrSvg = ref('')
+const assignOpen = ref(false)
+const assigning = ref(false)
+const assignError = ref('')
+const assignForm = reactive({
+  assigned_to: '',
+  department: 'IT',
+  location: 'Headquarter'
+})
 
 const { data: asset, status, error } = useApiFetch<Asset>(
   () => `${config.public.apiBase}/stock-laptops/${encodeURIComponent(barcodeFromStockSlug(String(route.params.slug)))}`,
@@ -31,6 +42,59 @@ watch(asset, async (value) => {
 
 function printLabel() {
   window.print()
+}
+
+function startAssign() {
+  if (!asset.value) return
+  assignForm.assigned_to = ''
+  assignForm.department = asset.value.department || 'IT'
+  assignForm.location = asset.value.location || 'Headquarter'
+  assignError.value = ''
+  assignOpen.value = true
+}
+
+async function assign() {
+  if (!asset.value) return
+  if (!assignForm.assigned_to) {
+    assignError.value = 'Pilih user yang akan memakai laptop ini.'
+    return
+  }
+
+  assigning.value = true
+  assignError.value = ''
+  try {
+    await apiFetch(`${config.public.apiBase}/assets/${asset.value.id}`, {
+      method: 'PUT',
+      body: {
+        name: asset.value.name,
+        category: asset.value.category,
+        brand: asset.value.brand,
+        specs: asset.value.specs || null,
+        processor: asset.value.processor || null,
+        ram: asset.value.ram || null,
+        storage: asset.value.storage || null,
+        barcode: asset.value.barcode || null,
+        serial: asset.value.serial,
+        price: asset.value.price,
+        status: 'Dipakai',
+        condition: asset.value.condition,
+        department: assignForm.department,
+        assigned_to: assignForm.assigned_to,
+        location: assignForm.location,
+        purchase_date: asset.value.purchase_date,
+        warranty_end: asset.value.warranty_end || null
+      }
+    })
+    bump()
+    toast.add({ title: `Laptop di-assign ke ${assignForm.assigned_to}`, color: 'success' })
+    assignOpen.value = false
+    await navigateTo(hardwareAssetPath(asset.value, 'preview'))
+  } catch (err: unknown) {
+    const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
+    assignError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal assign laptop' : (data?.message || 'Gagal assign laptop')
+  } finally {
+    assigning.value = false
+  }
 }
 
 useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space Asset` : 'Preview laptop · Space Asset' })
@@ -88,6 +152,13 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <p class="mt-1 text-sm text-muted">
           {{ asset.assigned_to ? `Laptop ini dipakai oleh ${asset.assigned_to} · ${asset.department}` : 'Laptop ini masih di stok dan belum diberikan ke user.' }}
         </p>
+        <UButton
+          v-if="!asset.assigned_to"
+          class="mt-4"
+          icon="i-lucide-user-check"
+          label="Assign ke user"
+          @click="startAssign"
+        />
       </UCard>
 
       <UCard class="print:hidden">
@@ -116,6 +187,27 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         </div>
       </UCard>
     </div>
+
+    <UModal v-model:open="assignOpen" title="Assign laptop ke user">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="assign">
+          <UFormField label="Pengguna" required>
+            <LarkUserSelect v-model="assignForm.assigned_to" placeholder="Pilih user dari Lark" />
+          </UFormField>
+          <UFormField label="Departemen">
+            <USelect v-model="assignForm.department" :items="meta?.departments ?? ['IT']" class="w-full" />
+          </UFormField>
+          <UFormField label="Lokasi">
+            <USelect v-model="assignForm.location" :items="locationItems(assignForm.location)" class="w-full" />
+          </UFormField>
+          <p v-if="assignError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{{ assignError }}</p>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="assignOpen = false" />
+            <UButton type="submit" :loading="assigning" label="Assign" />
+          </div>
+        </form>
+      </template>
+    </UModal>
 
     <div id="niimbot-label-print" class="niimbot-label niimbot-print-only">
       <div class="niimbot-top">

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Asset } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
-import { stockLaptopPath } from '~/utils/format'
+import type { Repair } from '~/types/operations'
+import { barcodeFromStockSlug, formatDate, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -12,9 +13,24 @@ const imageFiles = ref<File[]>([])
 const removedImages = ref<MediaImage[]>([])
 
 const { data: asset, status, error } = useApiFetch<Asset>(
-  () => `${config.public.apiBase}/assets/${route.params.id}`,
-  { lazy: true, server: false, watch: [() => route.params.id] }
+  () => `${config.public.apiBase}/hardware-assets/${encodeURIComponent(barcodeFromStockSlug(String(route.params.slug)))}`,
+  { lazy: true, server: false, watch: [() => route.params.slug] }
 )
+
+const { data: repairs, refresh: refreshRepairs } = useApiFetch<{ data: Repair[] }>(
+  () => `${config.public.apiBase}/repairs?scope=all&asset_id=${asset.value?.id ?? ''}`,
+  { lazy: true, server: false, immediate: false }
+)
+
+watch(() => asset.value?.id, (id) => {
+  if (id) refreshRepairs()
+}, { immediate: true })
+
+function repairStatusLabel(value: string) {
+  if (value === 'completed') return 'Selesai'
+  if (value === 'unrepairable') return 'Tidak bisa diperbaiki'
+  return 'Dalam proses'
+}
 
 const saving = ref(false)
 const formError = ref('')
@@ -34,6 +50,12 @@ watch(asset, async (value) => {
 
   if (value.placement === 'stock') {
     await navigateTo(stockLaptopPath(value, 'manage'), { replace: true })
+    return
+  }
+
+  const prettyPath = hardwareAssetPath(value, 'manage')
+  if (decodeURIComponent(route.path) !== decodeURIComponent(prettyPath)) {
+    await navigateTo(prettyPath, { replace: true })
     return
   }
 
@@ -67,7 +89,7 @@ async function save() {
     await syncImages('assets', asset.value.id, imageFiles.value, removedImages.value)
     bump()
     toast.add({ title: 'Hardware diperbarui', color: 'success' })
-    await navigateTo(`/hardware-asset/preview/${asset.value.id}`)
+    await navigateTo(hardwareAssetPath({ ...asset.value, barcode: form.barcode || asset.value.barcode }, 'preview'))
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
     formError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : 'Gagal menyimpan hardware'
@@ -96,10 +118,13 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs text-dimmed">Beranda / Hardware Asset / Edit</p>
-        <CopyHeading :value="asset.name" />
+        <div class="flex flex-wrap items-center gap-2">
+          <CopyHeading :value="asset.name" />
+          <UBadge v-if="asset.placement === 'repair' || asset.status === 'Perbaikan'" :color="statusColor.Perbaikan" variant="subtle">Perbaikan</UBadge>
+        </div>
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
-      <UButton :to="`/hardware-asset/preview/${asset.id}`" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
+      <UButton :to="hardwareAssetPath(asset, 'preview')" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
     </div>
 
     <UCard>
@@ -131,10 +156,43 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="asset.images" />
         <p v-if="formError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ formError }}</p>
         <div class="flex justify-end gap-2 sm:col-span-2">
-          <UButton :to="`/hardware-asset/preview/${asset.id}`" color="neutral" variant="outline" label="Batal" />
+          <UButton :to="hardwareAssetPath(asset, 'preview')" color="neutral" variant="outline" label="Batal" />
           <UButton type="submit" :loading="saving" label="Simpan" />
         </div>
       </form>
+    </UCard>
+
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <div class="border-b border-default px-4 py-3">
+        <h2 class="text-base font-semibold">History perbaikan</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-default">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Vendor</th>
+              <th class="px-4 py-3 font-semibold">Mulai</th>
+              <th class="px-4 py-3 font-semibold">Selesai</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-4 py-3 font-semibold">Catatan kerusakan</th>
+              <th class="px-4 py-3 text-right font-semibold">Biaya</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="!repairs?.data.length">
+              <td colspan="6" class="px-4 py-8 text-center text-dimmed">Belum ada history perbaikan.</td>
+            </tr>
+            <tr v-for="row in repairs?.data" :key="row.id" class="border-b border-default last:border-0">
+              <td class="px-4 py-3">{{ row.vendor }}</td>
+              <td class="px-4 py-3">{{ formatDate(row.started_on) }}</td>
+              <td class="px-4 py-3">{{ formatDate(row.completed_on) }}</td>
+              <td class="px-4 py-3">{{ repairStatusLabel(row.status) }}</td>
+              <td class="max-w-56 truncate px-4 py-3 text-muted">{{ row.notes || '-' }}</td>
+              <td class="px-4 py-3 text-right">{{ rupiah.format(row.cost) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </UCard>
   </div>
 </template>

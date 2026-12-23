@@ -80,7 +80,12 @@ useSeoMeta({ title: 'Part History · Space Asset' })
             <tr v-if="!data?.data.length">
               <td colspan="6" class="px-4 py-12 text-center text-dimmed">Belum ada riwayat pemasangan.</td>
             </tr>
-            <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
+            <tr
+              v-for="row in data?.data"
+              :key="row.id"
+              class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
+              @click="navigateTo(`/asets/${encodeURIComponent(row.asset.category)}/${row.asset.id}`)"
+            >
               <td class="px-4 py-3">{{ row.part ? `${row.part.name} × ${row.quantity}` : '-' }}</td>
               <td class="px-4 py-3">
                 <div>{{ row.asset.name }}</div>
@@ -89,7 +94,7 @@ useSeoMeta({ title: 'Part History · Space Asset' })
               <td class="px-4 py-3">{{ formatDate(row.installed_on) }}</td>
               <td class="px-4 py-3">{{ row.installed_by }}</td>
               <td class="px-4 py-3 text-muted">{{ row.notes || '-' }}</td>
-              <td class="px-4 py-3 text-right">
+              <td class="px-4 py-3 text-right" @click.stop>
                 <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(row)" />
               </td>
             </tr>

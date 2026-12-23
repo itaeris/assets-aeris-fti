@@ -84,7 +84,12 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
             <tr v-if="!data?.data.length">
               <td colspan="8" class="px-4 py-12 text-center text-dimmed">Belum ada part.</td>
             </tr>
-            <tr v-for="part in data?.data" :key="part.id" class="border-b border-default last:border-0 hover:bg-elevated">
+            <tr
+              v-for="part in data?.data"
+              :key="part.id"
+              class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
+              @click="navigateTo(partStockPath(part, 'preview'))"
+            >
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
                   <RowThumb :images="part.images" :alt="part.name" />
@@ -100,7 +105,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
               <td class="px-4 py-3 text-muted">{{ part.spec || '-' }}</td>
               <td class="px-4 py-3 font-medium">{{ part.quantity }}</td>
               <td class="px-4 py-3">{{ part.location || '-' }}</td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3" @click.stop>
                 <div class="flex items-center justify-end gap-3">
                   <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="partStockPath(part, 'preview')" />
                   <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="partStockPath(part, 'manage')" />

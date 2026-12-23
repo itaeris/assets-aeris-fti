@@ -2,15 +2,15 @@
 import QRCode from 'qrcode'
 import type { Asset } from '~/types/inventory'
 import { barcodeSvg } from '~/utils/barcode'
-import { assetSpecs, formatDate, rupiah, stockLaptopPath } from '~/utils/format'
+import { assetSpecs, barcodeFromStockSlug, formatDate, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
 const qrSvg = ref('')
 
 const { data: asset, status, error } = useApiFetch<Asset>(
-  () => `${config.public.apiBase}/assets/${route.params.id}`,
-  { lazy: true, server: false, watch: [() => route.params.id] }
+  () => `${config.public.apiBase}/hardware-assets/${encodeURIComponent(barcodeFromStockSlug(String(route.params.slug)))}`,
+  { lazy: true, server: false, watch: [() => route.params.slug] }
 )
 
 const labelCode = computed(() => asset.value?.barcode || asset.value?.code || '')
@@ -27,7 +27,13 @@ watch(asset, async (value) => {
     return
   }
 
-  const payload = `${window.location.origin}/hardware-asset/preview/${value.id}`
+  const prettyPath = hardwareAssetPath(value, 'preview')
+  if (decodeURIComponent(route.path) !== decodeURIComponent(prettyPath)) {
+    await navigateTo(prettyPath, { replace: true })
+    return
+  }
+
+  const payload = `${window.location.origin}${prettyPath}`
   qrSvg.value = await QRCode.toString(payload, {
     type: 'svg',
     margin: 1,
@@ -59,12 +65,15 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="text-xs text-dimmed">Beranda / Hardware Asset / Preview</p>
-        <CopyHeading :value="asset.name" />
+        <div class="flex flex-wrap items-center gap-2">
+          <CopyHeading :value="asset.name" />
+          <UBadge v-if="asset.placement === 'repair' || asset.status === 'Perbaikan'" :color="statusColor.Perbaikan" variant="subtle">Perbaikan</UBadge>
+        </div>
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
       <div class="flex gap-2">
         <UButton to="/hardware-asset" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
-        <UButton :to="`/hardware-asset/manage/${asset.id}`" icon="i-lucide-pencil" label="Edit" />
+        <UButton :to="hardwareAssetPath(asset, 'manage')" icon="i-lucide-pencil" label="Edit" />
       </div>
     </div>
 

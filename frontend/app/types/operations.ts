@@ -2,10 +2,12 @@ export interface Overview {
   kpis: {
     in_use: number
     stock: number
+    part_stock: number
     subscriptions: number
     repairs: number
   }
   devices_by_division: { name: string, count: number }[]
+  parts_by_category: { name: string, quantity: number }[]
   software_by_division: { name: string, monthly: number, yearly: number }[]
   reminders: { id: number, days_before: number, due_on: string, subscription: string | null }[]
 }

@@ -43,6 +43,10 @@ export function stockLaptopPath(asset: { name: string, barcode?: string | null, 
   return `/stock-laptop/${page}/${encodeURIComponent(stockLaptopSlug(asset))}`
 }
 
+export function hardwareAssetPath(asset: { name: string, barcode?: string | null, code: string }, page: 'preview' | 'manage') {
+  return `/hardware-asset/${page}/${encodeURIComponent(stockLaptopSlug(asset))}`
+}
+
 export function partStockSlug(part: { name: string, barcode?: string | null, serial?: string | null, code: string }) {
   const name = part.name.trim().replace(/\s+/g, '-')
   return `${name}+${part.barcode || part.serial || part.code}`

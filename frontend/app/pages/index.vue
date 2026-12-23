@@ -30,16 +30,21 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
         <p class="mt-1 text-sm text-muted">Gambaran cepat kondisi aset IT perusahaan · {{ today }}</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4 sm:gap-4">
+      <div class="grid grid-cols-2 gap-3 xl:grid-cols-5 sm:gap-4">
         <UCard>
           <p class="text-xs text-muted sm:text-sm">Dipakai karyawan</p>
           <p class="mt-2 text-2xl font-bold sm:text-3xl">{{ overview.kpis.in_use }}</p>
           <p class="mt-2 text-xs text-dimmed">Laptop/perangkat aktif</p>
         </UCard>
         <UCard>
-          <p class="text-xs text-muted sm:text-sm">Tersedia di stok</p>
+          <p class="text-xs text-muted sm:text-sm">Stok laptop</p>
           <p class="mt-2 text-2xl font-bold sm:text-3xl">{{ overview.kpis.stock }}</p>
-          <p class="mt-2 text-xs text-dimmed">Siap dipakai atau dipinjam</p>
+          <p class="mt-2 text-xs text-dimmed">Laptop siap dipakai atau dipinjam</p>
+        </UCard>
+        <UCard>
+          <p class="text-xs text-muted sm:text-sm">Stok part</p>
+          <p class="mt-2 text-2xl font-bold sm:text-3xl">{{ overview.kpis.part_stock }}</p>
+          <p class="mt-2 text-xs text-dimmed">Jumlah part yang masih tersedia</p>
         </UCard>
         <UCard>
           <p class="text-xs text-muted sm:text-sm">Langganan software</p>
@@ -52,6 +57,8 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
           <p class="mt-2 text-xs text-dimmed">Termasuk yang tidak bisa diperbaiki</p>
         </UCard>
       </div>
+
+      <OverviewCharts :overview="overview" />
 
       <div class="grid gap-4 lg:grid-cols-2">
         <UCard :ui="{ body: 'p-0 sm:p-0' }">

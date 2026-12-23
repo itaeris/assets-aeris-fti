@@ -15,6 +15,17 @@ const form = reactive({
   status: 'in_progress',
   notes: ''
 })
+
+function startCreate() {
+  form.asset_id = undefined
+  form.vendor = ''
+  form.started_on = new Date().toISOString().slice(0, 10)
+  form.estimated_done_on = ''
+  form.cost = 0
+  form.status = 'in_progress'
+  form.notes = ''
+  open.value = true
+}
 const completeForm = reactive({
   completed_on: new Date().toISOString().slice(0, 10),
   paid_on: new Date().toISOString().slice(0, 10),
@@ -27,7 +38,11 @@ const { data: stock } = useApiFetch<Page<Asset>>(`${apiBase}/assets`, { lazy: tr
 const assetItems = computed(() => (stock.value?.data ?? []).filter(asset => asset.placement !== 'repair').map(asset => ({ label: `${asset.name} · ${asset.code}`, value: asset.id })))
 
 async function save() {
-  await send('/repairs', { method: 'POST', body: { ...form, estimated_done_on: form.estimated_done_on || null } })
+  if (!form.notes.trim()) {
+    toast.add({ title: 'Catatan kerusakan wajib diisi.', color: 'error' })
+    return
+  }
+  await send('/repairs', { method: 'POST', body: { ...form, notes: form.notes.trim(), estimated_done_on: form.estimated_done_on || null } })
   toast.add({ title: 'Perbaikan dicatat', color: 'success' })
   open.value = false
 }
@@ -55,7 +70,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Repaired Assets</h1>
         <p class="mt-1 text-sm text-muted">Perangkat yang sedang diperbaiki atau tidak bisa diperbaiki. Garansi membuat biaya Rp 0.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Kirim perbaikan" @click="open = true" />
+      <UButton icon="i-lucide-plus" label="Kirim perbaikan" @click="startCreate" />
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -69,12 +84,13 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
               <th class="px-4 py-3.5 font-semibold">Perkiraan selesai</th>
               <th class="px-4 py-3.5 font-semibold">Garansi</th>
               <th class="px-4 py-3.5 font-semibold">Biaya</th>
+              <th class="px-4 py-3.5 font-semibold">Catatan kerusakan</th>
               <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Tidak ada perangkat dalam perbaikan.</td>
+              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Tidak ada perangkat dalam perbaikan.</td>
             </tr>
             <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
               <td class="px-4 py-3">
@@ -86,9 +102,12 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
               <td class="px-4 py-3">{{ formatDate(row.estimated_done_on) }}</td>
               <td class="px-4 py-3">{{ row.warranty_covered ? 'Masih garansi' : 'Tidak' }}</td>
               <td class="px-4 py-3">{{ rupiah.format(row.cost) }}</td>
-              <td class="px-4 py-3 text-right">
-                <UButton size="xs" label="Selesai" @click="completing = row; completeForm.cost = row.cost" />
-                <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" @click="remove(row)" />
+              <td class="max-w-56 truncate px-4 py-3 text-muted">{{ row.notes || '-' }}</td>
+              <td class="px-4 py-3">
+                <div class="flex items-center justify-end gap-1">
+                  <UButton size="sm" label="Selesai" @click="completing = row; completeForm.cost = row.cost" />
+                  <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" aria-label="Hapus" @click="remove(row)" />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -105,6 +124,9 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
           <UFormField label="Perkiraan selesai"><AppDatePicker v-model="form.estimated_done_on" clearable /></UFormField>
           <UFormField label="Status"><USelect v-model="form.status" :items="[{ label: 'Dalam proses', value: 'in_progress' }, { label: 'Tidak bisa diperbaiki', value: 'unrepairable' }]" class="w-full" /></UFormField>
           <UFormField label="Estimasi biaya"><UInput v-model.number="form.cost" type="number" min="0" class="w-full" /></UFormField>
+          <UFormField label="Catatan kerusakan" required>
+            <UTextarea v-model="form.notes" :rows="3" class="w-full" placeholder="Jelaskan kerusakan perangkat" />
+          </UFormField>
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
             <UButton type="submit" label="Simpan" />

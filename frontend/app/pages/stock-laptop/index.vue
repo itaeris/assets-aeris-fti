@@ -64,7 +64,12 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
             <tr v-if="!data?.data.length">
               <td colspan="7" class="px-4 py-12 text-center text-dimmed">Stok laptop kosong.</td>
             </tr>
-            <tr v-for="asset in data?.data" :key="asset.id" class="border-b border-default last:border-0 hover:bg-elevated">
+            <tr
+              v-for="asset in data?.data"
+              :key="asset.id"
+              class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
+              @click="navigateTo(stockLaptopPath(asset, 'preview'))"
+            >
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
                   <RowThumb :images="asset.images" :alt="asset.name" />
@@ -79,7 +84,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3">{{ asset.location }}</td>
               <td class="px-4 py-3">{{ formatDate(asset.purchase_date) }}</td>
-              <td class="px-4 py-3">
+              <td class="px-4 py-3" @click.stop>
                 <div class="flex items-center justify-end gap-3">
                   <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="stockLaptopPath(asset, 'preview')" />
                   <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" :to="stockLaptopPath(asset, 'manage')" />

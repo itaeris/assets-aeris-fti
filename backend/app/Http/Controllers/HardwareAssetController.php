@@ -15,9 +15,44 @@ class HardwareAssetController extends Controller
     public function index(Request $request, InventoryService $inventory)
     {
         $filters = $request->query();
-        $filters['placement'] = 'assigned';
+        unset($filters['placement']);
 
-        return AssetResource::collection($inventory->paginate($filters));
+        $perPage = max(5, min((int) ($filters['per_page'] ?? 10), 100));
+        $assets = $inventory->query($filters)
+            ->where(function ($query) {
+                $query->where('placement', 'assigned')
+                    ->orWhere(function ($query) {
+                        $query->where('placement', 'repair')
+                            ->whereNotNull('assigned_to')
+                            ->where('assigned_to', '!=', '');
+                    });
+            })
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return AssetResource::collection($assets);
+    }
+
+    public function show(string $identifier)
+    {
+        $asset = Asset::query()
+            ->where(function ($query) {
+                $query->where('placement', 'assigned')
+                    ->orWhere(function ($query) {
+                        $query->where('placement', 'repair')
+                            ->whereNotNull('assigned_to')
+                            ->where('assigned_to', '!=', '');
+                    });
+            })
+            ->where(function ($query) use ($identifier) {
+                $query->where('barcode', $identifier)->orWhere('code', $identifier);
+                if (ctype_digit($identifier)) {
+                    $query->orWhere('id', (int) $identifier);
+                }
+            })
+            ->firstOrFail();
+
+        return new AssetResource($asset->load(['activities', 'images']));
     }
 
     public function update(Request $request, Asset $asset, OperationsService $operations)

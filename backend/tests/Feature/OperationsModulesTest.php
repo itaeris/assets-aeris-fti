@@ -93,13 +93,17 @@ class OperationsModulesTest extends TestCase
     {
         Asset::factory()->create();
         Asset::factory()->assigned()->create();
+        Part::factory()->create(['category' => 'HDD', 'quantity' => 3]);
         Subscription::factory()->create();
 
         $this->getJson('/api/overview')
             ->assertOk()
             ->assertJsonPath('kpis.stock', 1)
+            ->assertJsonPath('kpis.part_stock', 3)
             ->assertJsonPath('kpis.in_use', 1)
-            ->assertJsonPath('kpis.subscriptions', 1);
+            ->assertJsonPath('kpis.subscriptions', 1)
+            ->assertJsonPath('parts_by_category.0.name', 'HDD')
+            ->assertJsonPath('parts_by_category.0.quantity', 3);
     }
 
     public function test_rental_removes_laptop_from_stock_and_return_restores_it(): void
@@ -210,12 +214,77 @@ class OperationsModulesTest extends TestCase
             'vendor' => 'Servis Jaya',
             'started_on' => now()->toDateString(),
             'cost' => 900000,
+            'notes' => 'Layar retak',
         ])
             ->assertCreated()
             ->assertJsonPath('warranty_covered', true)
             ->assertJsonPath('cost', 0);
 
         $this->assertSame('repair', $asset->fresh()->placement);
+
+        $this->getJson('/api/hardware-assets')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $asset->id)
+            ->assertJsonPath('data.0.placement', 'repair')
+            ->assertJsonPath('data.0.assigned_to', $asset->assigned_to);
+
+        $this->getJson('/api/hardware-assets/'.$asset->barcode)
+            ->assertOk()
+            ->assertJsonPath('id', $asset->id);
+
+        $this->getJson('/api/repairs?scope=all&asset_id='.$asset->id)
+            ->assertOk()
+            ->assertJsonPath('data.0.asset.id', $asset->id)
+            ->assertJsonPath('data.0.vendor', 'Servis Jaya')
+            ->assertJsonPath('data.0.notes', 'Layar retak');
+    }
+
+    public function test_completed_repair_can_be_edited(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'warranty_end' => now()->subMonth()->toDateString(),
+        ]);
+
+        $repairId = $this->postJson('/api/repairs', [
+            'asset_id' => $asset->id,
+            'vendor' => 'Servis Jaya',
+            'started_on' => now()->toDateString(),
+            'cost' => 150000,
+            'notes' => 'Keyboard macet',
+        ])->assertCreated()->json('id');
+
+        $this->postJson("/api/repairs/{$repairId}/complete", [
+            'completed_on' => now()->toDateString(),
+            'paid_on' => now()->toDateString(),
+            'cost' => 150000,
+            'condition' => 'Baik',
+        ])->assertOk();
+
+        $this->putJson("/api/repairs/{$repairId}", [
+            'vendor' => 'Dokter Laptop',
+            'started_on' => now()->toDateString(),
+            'completed_on' => now()->toDateString(),
+            'paid_on' => now()->toDateString(),
+            'cost' => 175000,
+            'notes' => 'Keyboard dan touchpad macet',
+        ])
+            ->assertOk()
+            ->assertJsonPath('vendor', 'Dokter Laptop')
+            ->assertJsonPath('cost', 175000)
+            ->assertJsonPath('notes', 'Keyboard dan touchpad macet');
+    }
+
+    public function test_repair_requires_damage_notes(): void
+    {
+        $asset = Asset::factory()->assigned()->create();
+
+        $this->postJson('/api/repairs', [
+            'asset_id' => $asset->id,
+            'vendor' => 'Servis Jaya',
+            'started_on' => now()->toDateString(),
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.notes.0', 'Catatan kerusakan wajib diisi.');
     }
 
     public function test_resign_handover_deactivates_employee_and_can_return_to_stock(): void
