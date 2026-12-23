@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'name', 'vendor', 'website_url', 'usage_reason', 'department', 'billing_cycle', 'currency', 'payment_method', 'amount', 'started_on',
+    'name', 'vendor', 'website_url', 'usage_reason', 'department', 'billing_cycle', 'cost_mode', 'currency', 'payment_method', 'amount', 'started_on',
     'next_due_on', 'status', 'decision', 'notes',
 ])]
 class Subscription extends Model
@@ -35,11 +35,37 @@ class Subscription extends Model
         return $this->hasMany(SubscriptionReminder::class);
     }
 
+    public function isVariable(): bool
+    {
+        return ($this->cost_mode ?? 'fixed') === 'variable';
+    }
+
+    public function trackedAmount(): float
+    {
+        if (! $this->isVariable()) {
+            return (float) $this->amount;
+        }
+
+        $latest = $this->relationLoaded('payments')
+            ? $this->payments->sortByDesc(fn (SubscriptionPayment $payment) => $payment->paid_on?->toDateString().'-'.$payment->id)->first()
+            : $this->payments()->latest('paid_on')->latest('id')->first();
+
+        return $latest ? (float) $latest->amount : (float) $this->amount;
+    }
+
     public function amountInIdr(float $usdToIdr): int
     {
-        $amount = (float) $this->amount;
+        $amount = $this->trackedAmount();
+        $currency = $this->currency;
 
-        return $this->currency === 'USD'
+        if ($this->isVariable()) {
+            $latest = $this->relationLoaded('payments')
+                ? $this->payments->sortByDesc(fn (SubscriptionPayment $payment) => $payment->paid_on?->toDateString().'-'.$payment->id)->first()
+                : $this->payments()->latest('paid_on')->latest('id')->first();
+            $currency = $latest?->currency ?? $this->currency;
+        }
+
+        return $currency === 'USD'
             ? (int) round($amount * $usdToIdr)
             : (int) round($amount);
     }

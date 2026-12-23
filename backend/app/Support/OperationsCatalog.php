@@ -10,6 +10,8 @@ class OperationsCatalog
 
     public const BILLING_CYCLES = ['monthly', 'yearly'];
 
+    public const COST_MODES = ['fixed', 'variable'];
+
     public const CURRENCIES = ['IDR', 'USD'];
 
     public const PAYMENT_METHODS = ['cc', 'va', 'qris'];

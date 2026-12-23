@@ -54,6 +54,7 @@ class OperationsService
 
         $rate = $this->usdRate();
         $softwareByDivision = Subscription::query()
+            ->with('payments')
             ->where('status', '!=', 'discontinued')
             ->get()
             ->groupBy('department')
@@ -399,7 +400,12 @@ class OperationsService
             $next = $subscription->billing_cycle === 'yearly'
                 ? $subscription->next_due_on->copy()->addYear()
                 : $subscription->next_due_on->copy()->addMonth();
-            $subscription->update(['next_due_on' => $next->toDateString(), 'decision' => 'renew']);
+            $subscription->update([
+                'next_due_on' => $next->toDateString(),
+                'decision' => 'renew',
+                'amount' => $subscription->isVariable() ? $payment->amount : $subscription->amount,
+                'currency' => $subscription->isVariable() ? ($payment->currency ?? $subscription->currency) : $subscription->currency,
+            ]);
         }
 
         $this->inventory->flush();

@@ -7,7 +7,13 @@ const view = ref('monthly')
 const open = ref(false)
 const editing = ref<Subscription | null>(null)
 const preview = ref<Subscription | null>(null)
+const paying = ref<Subscription | null>(null)
 const today = new Date().toISOString().slice(0, 10)
+const payForm = reactive({
+  paid_on: today,
+  amount: 0,
+  payment_method: 'cc' as 'cc' | 'va' | 'qris'
+})
 
 function blankForm() {
   return {
@@ -17,6 +23,7 @@ function blankForm() {
     usage_reason: '',
     department: 'IT',
     billing_cycle: 'monthly' as 'monthly' | 'yearly',
+    cost_mode: 'fixed' as 'fixed' | 'variable',
     currency: 'IDR' as 'IDR' | 'USD',
     payment_method: 'cc' as 'cc' | 'va' | 'qris',
     amount: 0,
@@ -94,6 +101,7 @@ watch([status, data], () => {
 
 const tableLoading = computed(() => status.value !== 'error' && (status.value !== 'success' || settledView.value !== view.value))
 const subscriptions = computed(() => (view.value === 'history' ? [] : (data.value?.data as Subscription[] | undefined) ?? []))
+const hasTrackerRows = computed(() => subscriptions.value.some(row => row.cost_mode === 'variable' && row.status !== 'discontinued'))
 const history = computed(() => (view.value === 'history' ? (data.value?.data as SubscriptionPayment[] | undefined) ?? [] : []))
 
 function startCreate() {
@@ -111,9 +119,10 @@ function startEdit(row: Subscription) {
     usage_reason: row.usage_reason ?? '',
     department: row.department,
     billing_cycle: row.billing_cycle,
+    cost_mode: row.cost_mode ?? 'fixed',
     currency: row.currency,
     payment_method: row.payment_method ?? 'cc',
-    amount: row.amount,
+    amount: row.cost_mode === 'variable' ? (row.estimated_amount ?? row.amount) : row.amount,
     started_on: row.started_on.slice(0, 10),
     notes: row.notes ?? ''
   })
@@ -153,6 +162,36 @@ async function reactivate(row: Subscription) {
 
 async function remove(row: Subscription) {
   await send(`/subscriptions/${row.id}`, { method: 'DELETE' })
+}
+
+function startPay(row: Subscription) {
+  paying.value = row
+  payForm.paid_on = today
+  payForm.amount = row.amount
+  payForm.payment_method = row.payment_method ?? 'cc'
+}
+
+function renewalActions(row: Subscription) {
+  return [[
+    { label: 'Hentikan', icon: 'i-lucide-pause-circle', onSelect: () => { decide(row, 'stop') } },
+    { label: 'Discontinue', icon: 'i-lucide-ban', color: 'error' as const, onSelect: () => { discontinue(row) } },
+    { label: 'Hapus', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { remove(row) } }
+  ]]
+}
+
+async function savePayment() {
+  if (!paying.value) return
+  await send(`/subscriptions/${paying.value.id}/payments`, {
+    method: 'POST',
+    body: {
+      paid_on: payForm.paid_on,
+      amount: payForm.amount,
+      currency: paying.value.currency,
+      payment_method: payForm.payment_method
+    }
+  })
+  toast.add({ title: 'Tagihan tercatat', color: 'success' })
+  paying.value = null
 }
 
 useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
@@ -298,12 +337,16 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
               @click="preview = row"
             >
               <td class="px-4 py-3">
-                <div class="font-medium">{{ row.name }}</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="font-medium">{{ row.name }}</div>
+                  <UBadge v-if="row.cost_mode === 'variable'" color="warning" variant="subtle">Tracker</UBadge>
+                </div>
                 <div class="text-xs text-dimmed">{{ row.vendor }}</div>
               </td>
               <td class="px-4 py-3">{{ row.department }}</td>
               <td class="px-4 py-3">
                 <div>{{ formatMoney(originalPeriodAmount(row), row.currency) }}</div>
+                <div v-if="row.cost_mode === 'variable'" class="text-xs text-dimmed">Tagihan terakhir</div>
                 <div v-if="row.currency === 'USD'" class="text-xs text-dimmed">{{ rupiah.format(view === 'yearly' ? row.yearly_cost : row.monthly_cost) }}</div>
               </td>
               <td class="px-4 py-3">{{ formatDate(row.started_on) }}</td>
@@ -319,19 +362,19 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
                 >{{ row.website_url }}</a>
                 <span v-else class="text-dimmed">-</span>
               </td>
-              <td class="px-4 py-3" @click.stop>
-                <div class="flex flex-wrap items-center justify-end gap-3">
+              <td class="px-4 py-3 whitespace-nowrap" @click.stop>
+                <div class="flex items-center justify-end gap-1">
                   <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" @click="preview = row" />
                   <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" aria-label="Edit" @click="startEdit(row)" />
-                  <template v-if="view === 'renewal'">
-                    <UButton size="xs" label="Perpanjang" @click="decide(row, 'renew')" />
-                    <UButton size="xs" color="warning" variant="outline" label="Hentikan" @click="decide(row, 'stop')" />
-                    <UButton size="xs" color="error" variant="ghost" label="Discontinue" @click="discontinue(row)" />
-                  </template>
-                  <template v-else-if="view === 'discontinued'">
-                    <UButton size="xs" label="Aktifkan lagi" @click="reactivate(row)" />
-                  </template>
-                  <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" aria-label="Hapus" @click="remove(row)" />
+                  <span v-if="hasTrackerRows" class="inline-flex size-7 items-center justify-center">
+                    <UButton v-if="row.cost_mode === 'variable' && row.status !== 'discontinued'" icon="i-lucide-receipt" color="neutral" variant="ghost" size="sm" aria-label="Catat tagihan" @click="startPay(row)" />
+                  </span>
+                  <UButton v-if="view === 'renewal'" size="sm" label="Perpanjang" @click="decide(row, 'renew')" />
+                  <UButton v-else-if="view === 'discontinued'" size="sm" label="Aktifkan lagi" @click="reactivate(row)" />
+                  <UDropdownMenu v-if="view === 'renewal'" :items="renewalActions(row)" :content="{ align: 'end' }">
+                    <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" size="sm" aria-label="Aksi lainnya" />
+                  </UDropdownMenu>
+                  <UButton v-else icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" aria-label="Hapus" @click="remove(row)" />
                 </div>
               </td>
             </tr>
@@ -354,9 +397,10 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           </div>
           <div class="sm:col-span-2"><dt class="text-xs text-dimmed">Alasan pakai service</dt><dd class="font-medium">{{ preview.usage_reason || '-' }}</dd></div>
           <div><dt class="text-xs text-dimmed">Siklus</dt><dd class="font-medium">{{ preview.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' }}</dd></div>
+          <div><dt class="text-xs text-dimmed">Jenis biaya</dt><dd class="font-medium">{{ preview.cost_mode === 'variable' ? 'Berubah tiap periode' : 'Tetap' }}</dd></div>
           <div><dt class="text-xs text-dimmed">Metode</dt><dd class="font-medium">{{ methodLabel(preview.payment_method) }}</dd></div>
           <div>
-            <dt class="text-xs text-dimmed">Biaya</dt>
+            <dt class="text-xs text-dimmed">{{ preview.cost_mode === 'variable' ? 'Tagihan terakhir' : 'Biaya' }}</dt>
             <dd class="font-medium">
               {{ formatMoney(preview.amount, preview.currency) }}
               <span v-if="preview.currency === 'USD'" class="block text-xs font-normal text-dimmed">{{ rupiah.format(preview.amount_idr) }}</span>
@@ -388,15 +432,19 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
             <UInput v-model="form.usage_reason" required class="w-full" />
           </UFormField>
           <UFormField label="Siklus"><USelect v-model="form.billing_cycle" :items="[{ label: 'Bulanan', value: 'monthly' }, { label: 'Tahunan', value: 'yearly' }]" class="w-full" /></UFormField>
+          <UFormField label="Jenis biaya">
+            <USelect v-model="form.cost_mode" :items="[{ label: 'Tetap', value: 'fixed' }, { label: 'Berubah tiap periode', value: 'variable' }]" class="w-full" />
+          </UFormField>
           <UFormField label="Mata uang">
             <USelect v-model="form.currency" :items="[{ label: 'Rupiah (IDR)', value: 'IDR' }, { label: 'Dollar (USD)', value: 'USD' }]" class="w-full" />
           </UFormField>
           <UFormField label="Metode pembayaran" class="sm:col-span-2">
             <USelect v-model="form.payment_method" :items="paymentMethods" class="w-full" />
           </UFormField>
-          <UFormField :label="form.currency === 'USD' ? 'Biaya (USD)' : 'Biaya (IDR)'">
+          <UFormField :label="form.cost_mode === 'variable' ? (form.currency === 'USD' ? 'Estimasi (USD)' : 'Estimasi (IDR)') : (form.currency === 'USD' ? 'Biaya (USD)' : 'Biaya (IDR)')">
             <UInput v-model.number="form.amount" type="number" min="0" :step="form.currency === 'USD' ? '0.01' : '1'" class="w-full" />
           </UFormField>
+          <p v-if="form.cost_mode === 'variable'" class="text-xs text-dimmed sm:col-span-2">Untuk SaaS seperti Vercel atau Supabase. Catat tagihan aktual setiap periode, biayanya boleh lebih atau kurang.</p>
           <p v-if="form.currency === 'USD'" class="text-xs text-dimmed sm:col-span-2">
             <template v-if="rate?.rate">
               Setara {{ rupiah.format(convertedIdr) }} · 1 USD = {{ rupiah.format(rate.rate) }}
@@ -408,6 +456,24 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="open = false" />
             <UButton type="submit" :label="editing ? 'Simpan perubahan' : 'Simpan'" />
+          </div>
+        </form>
+      </template>
+    </UModal>
+
+    <UModal :open="!!paying" title="Catat tagihan" @update:open="value => { if (!value) paying = null }">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="savePayment">
+          <UFormField label="Tanggal bayar"><AppDatePicker v-model="payForm.paid_on" /></UFormField>
+          <UFormField :label="paying?.currency === 'USD' ? 'Jumlah aktual (USD)' : 'Jumlah aktual (IDR)'" required>
+            <UInput v-model.number="payForm.amount" type="number" min="0" :step="paying?.currency === 'USD' ? '0.01' : '1'" class="w-full" />
+          </UFormField>
+          <UFormField label="Metode pembayaran">
+            <USelect v-model="payForm.payment_method" :items="paymentMethods" class="w-full" />
+          </UFormField>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="paying = null" />
+            <UButton type="submit" label="Simpan tagihan" />
           </div>
         </form>
       </template>

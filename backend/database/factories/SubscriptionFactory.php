@@ -19,6 +19,7 @@ class SubscriptionFactory extends Factory
             'usage_reason' => 'Dipakai untuk operasional tim',
             'department' => fake()->randomElement(['IT', 'Finance', 'Marketing']),
             'billing_cycle' => 'monthly',
+            'cost_mode' => 'fixed',
             'currency' => 'IDR',
             'payment_method' => 'cc',
             'amount' => 1500000,

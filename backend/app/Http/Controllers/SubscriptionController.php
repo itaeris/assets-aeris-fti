@@ -22,7 +22,7 @@ class SubscriptionController extends Controller
         $rate = $this->rate($exchangeRates);
 
         $view = (string) $request->query('view', 'monthly');
-        $subscriptions = Subscription::query()->orderBy('next_due_on')->get();
+        $subscriptions = Subscription::query()->with('payments')->orderBy('next_due_on')->get();
         $active = $subscriptions->where('status', '!=', 'discontinued');
 
         $payload = [
@@ -157,6 +157,7 @@ class SubscriptionController extends Controller
             'usage_reason' => ['required', 'string', 'max:500'],
             'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
             'billing_cycle' => ['required', Rule::in(OperationsCatalog::BILLING_CYCLES)],
+            'cost_mode' => ['nullable', Rule::in(OperationsCatalog::COST_MODES)],
             'currency' => ['required', Rule::in(OperationsCatalog::CURRENCIES)],
             'payment_method' => ['required', Rule::in(OperationsCatalog::PAYMENT_METHODS)],
             'amount' => ['required', 'numeric', 'min:0'],
@@ -171,6 +172,7 @@ class SubscriptionController extends Controller
     private function payload(Request $request, ?Subscription $subscription = null): array
     {
         $data = $this->validated($request);
+        $data['cost_mode'] = $data['cost_mode'] ?? 'fixed';
         $startChanged = $subscription === null
             || $subscription->started_on?->toDateString() !== $data['started_on']
             || $subscription->billing_cycle !== $data['billing_cycle'];
@@ -211,9 +213,11 @@ class SubscriptionController extends Controller
             'usage_reason' => $subscription->usage_reason,
             'department' => $subscription->department,
             'billing_cycle' => $subscription->billing_cycle,
+            'cost_mode' => $subscription->cost_mode ?? 'fixed',
             'currency' => $subscription->currency ?? 'IDR',
             'payment_method' => $subscription->payment_method,
-            'amount' => (float) $subscription->amount,
+            'amount' => $subscription->trackedAmount(),
+            'estimated_amount' => (float) $subscription->amount,
             'amount_idr' => $subscription->amountInIdr($usdToIdr),
             'monthly_cost' => $subscription->monthlyCostInIdr($usdToIdr),
             'yearly_cost' => $subscription->yearlyCostInIdr($usdToIdr),

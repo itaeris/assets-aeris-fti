@@ -118,6 +118,44 @@ class ExchangeRateTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['website_url', 'usage_reason']);
     }
 
+    public function test_variable_subscription_monthly_cost_follows_latest_payment(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'open.er-api.com/*' => Http::response([
+                'result' => 'success',
+                'rates' => ['IDR' => 16000],
+            ]),
+        ]);
+
+        $subscription = Subscription::factory()->create([
+            'currency' => 'USD',
+            'amount' => 20,
+            'billing_cycle' => 'monthly',
+            'cost_mode' => 'variable',
+            'next_due_on' => '2026-12-30',
+        ]);
+        $subscription->payments()->create([
+            'paid_on' => '2026-11-30',
+            'amount' => 20,
+            'currency' => 'USD',
+            'payment_method' => 'cc',
+        ]);
+
+        $this->postJson("/api/subscriptions/{$subscription->id}/payments", [
+            'paid_on' => '2026-12-30',
+            'amount' => 35,
+            'currency' => 'USD',
+            'payment_method' => 'cc',
+        ])->assertCreated();
+
+        $this->getJson('/api/subscriptions')
+            ->assertOk()
+            ->assertJsonPath('data.0.cost_mode', 'variable')
+            ->assertJsonPath('data.0.amount', 35)
+            ->assertJsonPath('monthly_cost', 560000);
+    }
+
     public function test_exchange_rate_falls_back_when_primary_provider_fails(): void
     {
         Http::preventStrayRequests();

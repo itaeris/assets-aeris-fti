@@ -45,9 +45,11 @@ export interface Subscription {
   usage_reason: string | null
   department: string
   billing_cycle: 'monthly' | 'yearly'
+  cost_mode: 'fixed' | 'variable'
   currency: 'IDR' | 'USD'
   payment_method: 'cc' | 'va' | 'qris' | null
   amount: number
+  estimated_amount?: number
   amount_idr: number
   monthly_cost: number
   yearly_cost: number
