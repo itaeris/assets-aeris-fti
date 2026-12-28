@@ -3,6 +3,7 @@ import type { ExchangeRate, Subscription, SubscriptionPayment } from '~/types/op
 import { dollar, formatDate, formatMoney, rupiah, subscriptionPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const view = ref('monthly')
 const open = ref(false)
 const paying = ref<Subscription | null>(null)
@@ -134,6 +135,11 @@ async function reactivate(row: Subscription) {
 }
 
 async function remove(row: Subscription) {
+  const ok = await confirmDelete({
+    title: 'Hapus langganan?',
+    description: `${row.name} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/subscriptions/${row.id}`, { method: 'DELETE' })
 }
 

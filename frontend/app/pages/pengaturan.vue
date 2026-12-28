@@ -9,6 +9,7 @@ onMounted(() => {
 
 const config = useRuntimeConfig()
 const toast = useToast()
+const { confirmDelete } = useConfirmDelete()
 const { user } = useAuth()
 const saving = ref(false)
 const error = ref('')
@@ -96,6 +97,11 @@ async function saveUser() {
 }
 
 async function removeUser(row: AuthUser) {
+  const ok = await confirmDelete({
+    title: 'Hapus user?',
+    description: `${row.name} tidak akan bisa masuk lagi.`
+  })
+  if (!ok) return
   try {
     await apiFetch(`${config.public.apiBase}/users/${row.id}`, { method: 'DELETE' })
     toast.add({ title: 'User dihapus', color: 'success' })

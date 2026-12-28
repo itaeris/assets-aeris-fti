@@ -4,6 +4,7 @@ import type { Part, PartInstallation } from '~/types/operations'
 import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const { user } = useAuth()
 const open = ref(false)
 const form = reactive({
@@ -44,6 +45,11 @@ async function save() {
 }
 
 async function remove(row: PartInstallation) {
+  const ok = await confirmDelete({
+    title: 'Hapus riwayat part?',
+    description: 'Riwayat ini akan dihapus dan stok part dikembalikan.'
+  })
+  if (!ok) return
   await send(`/part-installations/${row.id}`, { method: 'DELETE' })
   toast.add({ title: 'Riwayat dihapus, stok part dikembalikan', color: 'success' })
 }

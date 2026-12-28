@@ -4,6 +4,7 @@ import type { MediaImage } from '~/types/media'
 import { partStockPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const { syncImages } = useMedia()
 const imageFiles = ref<File[]>([])
 const removedImages = ref<MediaImage[]>([])
@@ -39,6 +40,11 @@ async function save() {
 }
 
 async function remove(part: Part) {
+  const ok = await confirmDelete({
+    title: 'Hapus part?',
+    description: `${part.name} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/parts/${part.id}`, { method: 'DELETE' })
   toast.add({ title: 'Part dipindahkan ke Trash Bin', color: 'success' })
 }

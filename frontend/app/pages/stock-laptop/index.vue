@@ -3,6 +3,7 @@ import type { Asset, Page } from '~/types/inventory'
 import { formatDate, stockLaptopPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const { createAsset } = useInventory()
 const search = ref('')
 const location = ref('all')
@@ -20,6 +21,11 @@ const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
 })
 
 async function remove(asset: Asset) {
+  const ok = await confirmDelete({
+    title: 'Hapus laptop?',
+    description: `${asset.name} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/stock-laptops/${asset.id}`, { method: 'DELETE' })
   toast.add({ title: 'Laptop dipindahkan ke Trash Bin', color: 'success' })
 }

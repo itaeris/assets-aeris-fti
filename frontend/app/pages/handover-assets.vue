@@ -3,6 +3,7 @@ import type { Handover } from '~/types/operations'
 import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const open = ref(false)
 const form = reactive({
   asset_id: undefined as number | undefined,
@@ -42,6 +43,11 @@ async function toStock(row: Handover) {
 }
 
 async function remove(row: Handover) {
+  const ok = await confirmDelete({
+    title: 'Hapus handover?',
+    description: `${row.employee_name} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/handovers/${row.id}`, { method: 'DELETE' })
 }
 

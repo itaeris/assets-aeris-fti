@@ -3,6 +3,7 @@ import type { Asset, Page } from '~/types/inventory'
 import { assetSpecs, hardwareAssetPath, statusColor } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const search = ref('')
 const editing = ref<Asset | null>(null)
 const barcodeAsset = ref<Asset | null>(null)
@@ -45,6 +46,11 @@ async function saveBarcode() {
 }
 
 async function remove(asset: Asset) {
+  const ok = await confirmDelete({
+    title: 'Hapus hardware?',
+    description: `${asset.name} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/hardware-assets/${asset.id}`, { method: 'DELETE' })
   toast.add({ title: 'Hardware dipindahkan ke Trash Bin', color: 'success' })
 }

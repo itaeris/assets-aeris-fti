@@ -7,6 +7,7 @@ const route = useRoute()
 const config = useRuntimeConfig()
 const toast = useToast()
 const { bump } = useInventory()
+const { confirmDelete } = useConfirmDelete()
 const today = new Date().toISOString().slice(0, 10)
 const saving = ref(false)
 const paying = ref(false)
@@ -175,6 +176,11 @@ async function openInvoice(paymentId: number) {
 
 async function removeInvoice(paymentId: number) {
   if (!subscription.value) return
+  const ok = await confirmDelete({
+    title: 'Hapus invoice?',
+    description: 'File invoice periode ini akan dihapus dari server.'
+  })
+  if (!ok) return
   invoiceBusy.value = paymentId
   try {
     await apiFetch(`${config.public.apiBase}/subscriptions/${subscription.value.id}/payments/${paymentId}/invoice`, {

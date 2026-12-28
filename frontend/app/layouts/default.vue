@@ -81,5 +81,6 @@ const profileItems = computed(() => [[
     </UDashboardPanel>
 
     <AssetFormModal />
+    <ConfirmDeleteModal />
   </UDashboardGroup>
 </template>

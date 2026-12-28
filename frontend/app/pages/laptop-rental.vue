@@ -3,6 +3,7 @@ import type { Rental } from '~/types/operations'
 import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const open = ref(false)
 const returning = ref<Rental | null>(null)
 const form = reactive({
@@ -40,6 +41,11 @@ async function giveBack() {
 }
 
 async function remove(row: Rental) {
+  const ok = await confirmDelete({
+    title: 'Hapus peminjaman?',
+    description: `${row.borrower} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/rentals/${row.id}`, { method: 'DELETE' })
 }
 

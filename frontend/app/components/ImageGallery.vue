@@ -9,6 +9,7 @@ const props = defineProps<{
 
 const toast = useToast()
 const { deleteImage } = useMedia()
+const { confirmDelete } = useConfirmDelete()
 const previewOpen = ref(false)
 const previewIndex = ref(0)
 const localImages = ref<MediaImage[]>([])
@@ -36,6 +37,11 @@ function showNext() {
 }
 
 async function removeImage(image: MediaImage) {
+  const ok = await confirmDelete({
+    title: 'Hapus gambar?',
+    description: `${image.name} akan dihapus dari perangkat ini.`
+  })
+  if (!ok) return
   deletingId.value = image.id
   try {
     await deleteImage(props.kind, props.ownerId, image.id)

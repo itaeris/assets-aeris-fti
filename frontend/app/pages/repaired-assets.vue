@@ -4,6 +4,7 @@ import type { Repair } from '~/types/operations'
 import { formatDate, rupiah } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { confirmDelete } = useConfirmDelete()
 const open = ref(false)
 const completing = ref<Repair | null>(null)
 const form = reactive({
@@ -55,6 +56,11 @@ async function complete() {
 }
 
 async function remove(row: Repair) {
+  const ok = await confirmDelete({
+    title: 'Hapus data perbaikan?',
+    description: `${row.asset?.name || 'Perangkat'} akan dipindahkan ke Trash Bin.`
+  })
+  if (!ok) return
   await send(`/repairs/${row.id}`, { method: 'DELETE' })
 }
 
