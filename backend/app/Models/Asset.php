@@ -114,12 +114,18 @@ class Asset extends Model
 
         foreach ($activities as $activity) {
             if ($activity->type === 'assign') {
+                [$name, $department] = $this->parseHolder($activity->text);
+
+                if ($open !== null && $this->sameHolder($open['name'], $name)) {
+                    $open['department'] = $department ?: $open['department'];
+                    continue;
+                }
+
                 if ($open !== null) {
                     $open['returned_on'] = $activity->occurred_on?->toDateString();
                     $holders[] = $open;
                 }
 
-                [$name, $department] = $this->parseHolder($activity->text);
                 $open = [
                     'order' => count($holders) + 1,
                     'name' => $name,
@@ -147,7 +153,7 @@ class Asset extends Model
             $lastIndex = array_key_last($holders);
             $last = $lastIndex === null ? null : $holders[$lastIndex];
 
-            if ($last === null || $last['returned_on'] !== null || $last['name'] !== $this->assigned_to) {
+            if ($last === null || $last['returned_on'] !== null || ! $this->sameHolder($last['name'], $this->assigned_to)) {
                 $holders[] = [
                     'order' => count($holders) + 1,
                     'name' => $this->assigned_to,
@@ -179,5 +185,10 @@ class Asset extends Model
         }
 
         return [$text, null];
+    }
+
+    private function sameHolder(?string $left, ?string $right): bool
+    {
+        return mb_strtolower(trim((string) $left)) === mb_strtolower(trim((string) $right));
     }
 }

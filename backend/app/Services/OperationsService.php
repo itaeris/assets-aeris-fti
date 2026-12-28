@@ -118,6 +118,7 @@ class OperationsService
     {
         return DB::transaction(function () use ($asset, $data) {
             $employee = $this->findOrCreateEmployee($data['assigned_to'], $data['department']);
+            $previousAssignee = $asset->assigned_to;
 
             $inRepair = $asset->placement === 'repair';
 
@@ -139,7 +140,11 @@ class OperationsService
                 'barcode' => $data['barcode'] ?? $asset->barcode ?? $asset->code,
             ]);
 
-            $this->record($asset, 'assign', "Diserahkan ke {$employee->name} ({$employee->department})");
+            if ($previousAssignee !== $employee->name) {
+                $this->record($asset, 'assign', "Diserahkan ke {$employee->name} ({$employee->department})");
+            } else {
+                $this->record($asset, 'edit', 'Data aset diperbarui');
+            }
             app(MediaStorage::class)->syncAssetMenu($asset->load('images'));
             $this->inventory->flush();
 

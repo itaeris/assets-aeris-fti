@@ -436,6 +436,51 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('processor_type', 'Intel(R) Core(TM) Ultra 7 155H');
     }
 
+    public function test_saving_hardware_without_changing_user_does_not_duplicate_holder_history(): void
+    {
+        $created = $this->postJson('/api/assets', [
+            'name' => 'Acer Aspire AG14-71M',
+            'category' => 'Laptop',
+            'brand' => 'Acer',
+            'serial' => 'HOLD-SAME-001',
+            'status' => 'Dipakai',
+            'condition' => 'Baik',
+            'department' => 'Supply Chain',
+            'assigned_to' => 'Katarina Pricillya Dadi Dawa',
+            'location' => 'Headquarter',
+            'purchase_date' => now()->toDateString(),
+        ])->assertCreated();
+
+        $id = $created->json('id');
+
+        $this->putJson("/api/hardware-assets/{$id}", [
+            'assigned_to' => 'Katarina Pricillya Dadi Dawa',
+            'department' => 'Supply Chain',
+            'location' => 'Headquarter',
+            'condition' => 'Sangat Baik',
+        ])->assertOk();
+
+        $this->putJson("/api/assets/{$id}", [
+            'name' => 'Acer Aspire AG14-71M',
+            'category' => 'Laptop',
+            'brand' => 'Acer',
+            'serial' => 'HOLD-SAME-001',
+            'status' => 'Dipakai',
+            'condition' => 'Sangat Baik',
+            'department' => 'Supply Chain',
+            'assigned_to' => 'Katarina Pricillya Dadi Dawa',
+            'location' => 'Headquarter',
+            'purchase_date' => now()->toDateString(),
+        ])->assertOk();
+
+        $this->getJson("/api/assets/{$id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'holders')
+            ->assertJsonPath('holders.0.order', 1)
+            ->assertJsonPath('holders.0.name', 'Katarina Pricillya Dadi Dawa')
+            ->assertJsonPath('holders.0.current', true);
+    }
+
     public function test_asset_preview_lists_holders_in_hand_order(): void
     {
         $created = $this->postJson('/api/assets', [
