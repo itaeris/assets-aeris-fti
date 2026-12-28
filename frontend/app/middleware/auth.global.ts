@@ -1,8 +1,6 @@
 import { firstAllowedPath, menuForPath } from '~/utils/menus'
 
 export default defineNuxtRouteMiddleware(async (to) => {
-  if (import.meta.server) return
-
   const { user, load } = useAuth()
 
   if (to.path === '/login') {

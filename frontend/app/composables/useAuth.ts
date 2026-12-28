@@ -6,17 +6,36 @@ export function useAuth() {
   const config = useRuntimeConfig()
   const token = useState<string | null>('auth-token', () => null)
   const user = useState<AuthUser | null>('auth-user', () => null)
+  const tokenCookie = useCookie<string | null>(tokenKey, {
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30
+  })
+
+  function writeCookie(value: string | null) {
+    tokenCookie.value = value
+  }
 
   function readToken() {
-    if (import.meta.client && !token.value) {
-      token.value = localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey)
+    if (token.value) return token.value
+
+    if (tokenCookie.value) {
+      token.value = tokenCookie.value
+      return token.value
     }
+
+    if (import.meta.client) {
+      token.value = localStorage.getItem(tokenKey) || sessionStorage.getItem(tokenKey)
+      if (token.value) writeCookie(token.value)
+    }
+
     return token.value
   }
 
   function setSession(nextToken: string, nextUser: AuthUser, remember = true) {
     token.value = nextToken
     user.value = nextUser
+    writeCookie(nextToken)
     if (!import.meta.client) return
     localStorage.removeItem(tokenKey)
     sessionStorage.removeItem(tokenKey)
@@ -27,6 +46,7 @@ export function useAuth() {
   function clearSession() {
     token.value = null
     user.value = null
+    writeCookie(null)
     if (!import.meta.client) return
     localStorage.removeItem(tokenKey)
     sessionStorage.removeItem(tokenKey)

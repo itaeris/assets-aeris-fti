@@ -28,6 +28,13 @@ class RepairController extends Controller
         return response()->json(['data' => $repairs]);
     }
 
+    public function show(Repair $repair)
+    {
+        abort_unless($repair->status === 'completed', 404);
+
+        return response()->json($this->present($repair->load('asset:id,code,name,category,assigned_to,warranty_end,barcode')));
+    }
+
     public function store(Request $request, OperationsService $operations)
     {
         $data = $request->validate([

@@ -128,11 +128,11 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Pemegang" required><LarkUserSelect v-model="form.assigned_to" placeholder="Pilih pemegang dari Lark" /></UFormField>
-          <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
-          <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>
-          <UFormField label="Kondisi"><USelect v-model="form.condition" :items="conditions" class="w-full" /></UFormField>
-          <UFormField label="Prosesor"><UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" /></UFormField>
-          <UFormField label="RAM"><UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" /></UFormField>
+          <UFormField label="Divisi"><CreatableSelect v-model="form.department" :options="departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable /></UFormField>
+          <UFormField label="Lokasi"><CreatableSelect v-model="form.location" :options="locationItems(form.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" /></UFormField>
+          <UFormField label="Kondisi"><CreatableSelect v-model="form.condition" :options="conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" /></UFormField>
+          <UFormField label="Prosesor"><CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" /></UFormField>
+          <UFormField label="RAM"><CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" /></UFormField>
           <UFormField label="Storage" class="sm:col-span-2"><UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" /></UFormField>
           <UFormField label="Barcode" class="sm:col-span-2"><UInput v-model="form.barcode" class="w-full font-mono" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">

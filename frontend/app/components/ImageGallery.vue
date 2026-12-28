@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { MediaImage } from '~/types/media'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   images?: MediaImage[] | null
   kind: 'assets' | 'parts'
   ownerId: number
-}>()
+  readonly?: boolean
+}>(), {
+  readonly: false
+})
 
 const toast = useToast()
 const { deleteImage } = useMedia()
@@ -80,6 +83,7 @@ async function removeImage(image: MediaImage) {
             <UIcon name="i-lucide-eye" class="size-4" />
           </button>
           <button
+            v-if="!readonly"
             type="button"
             class="flex size-8 items-center justify-center rounded-full bg-white text-error"
             aria-label="Hapus gambar"

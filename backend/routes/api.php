@@ -47,7 +47,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::get('/assets/{asset}', [AssetController::class, 'show']);
         Route::put('/assets/{asset}', [AssetController::class, 'update']);
         Route::post('/assets/{asset}/images', [AssetImageController::class, 'store']);
-        Route::get('/assets/{asset}/images/{image}', [AssetImageController::class, 'show'])->scopeBindings();
+        Route::get('/assets/{asset}/images/{image}', [AssetImageController::class, 'show'])->scopeBindings()->withTrashed();
         Route::put('/assets/{asset}/images/{image}', [AssetImageController::class, 'update'])->scopeBindings();
         Route::delete('/assets/{asset}/images/{image}', [AssetImageController::class, 'destroy'])->scopeBindings();
         Route::get('/loans', [LoanController::class, 'index']);
@@ -66,7 +66,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::get('/parts', [PartController::class, 'index']);
         Route::post('/parts', [PartController::class, 'store']);
         Route::post('/parts/{part}/images', [PartImageController::class, 'store']);
-        Route::get('/parts/{part}/images/{image}', [PartImageController::class, 'show'])->scopeBindings();
+        Route::get('/parts/{part}/images/{image}', [PartImageController::class, 'show'])->scopeBindings()->withTrashed();
         Route::put('/parts/{part}/images/{image}', [PartImageController::class, 'update'])->scopeBindings();
         Route::delete('/parts/{part}/images/{image}', [PartImageController::class, 'destroy'])->scopeBindings();
         Route::get('/parts/{identifier}', [PartController::class, 'show'])->where('identifier', '[A-Za-z0-9._-]+');
@@ -92,6 +92,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::post('/subscriptions/{subscription}/reactivate', [SubscriptionController::class, 'reactivate']);
 
         Route::get('/repairs', [RepairController::class, 'index']);
+        Route::get('/repairs/{repair}', [RepairController::class, 'show']);
         Route::post('/repairs', [RepairController::class, 'store']);
         Route::post('/repairs/{repair}/complete', [RepairController::class, 'complete']);
         Route::put('/repairs/{repair}', [RepairController::class, 'update']);
@@ -108,6 +109,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::delete('/handovers/{handover}', [HandoverController::class, 'destroy']);
 
         Route::get('/trash', [TrashController::class, 'index']);
+        Route::get('/trash/{type}/{id}', [TrashController::class, 'show']);
         Route::post('/trash/restore', [TrashController::class, 'restore']);
     });
 });

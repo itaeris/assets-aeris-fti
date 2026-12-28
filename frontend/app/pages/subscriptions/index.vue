@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ExchangeRate, Subscription, SubscriptionPayment } from '~/types/operations'
-import { dollar, formatDate, formatMoney, rupiah, subscriptionPath } from '~/utils/format'
+import { dollar, formatDate, formatMoney, parseMoney, rupiah, subscriptionPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
@@ -10,7 +10,7 @@ const paying = ref<Subscription | null>(null)
 const today = new Date().toISOString().slice(0, 10)
 const payForm = reactive({
   paid_on: today,
-  amount: 0,
+  amount: '' as number | string,
   payment_method: 'cc' as 'cc' | 'va' | 'qris'
 })
 
@@ -25,7 +25,7 @@ function blankForm() {
     cost_mode: 'fixed' as 'fixed' | 'variable',
     currency: 'IDR' as 'IDR' | 'USD',
     payment_method: 'cc' as 'cc' | 'va' | 'qris',
-    amount: 0,
+    amount: '' as number | string,
     started_on: today,
     notes: ''
   }
@@ -56,8 +56,8 @@ onBeforeUnmount(() => {
 })
 
 const convertedIdr = computed(() => {
-  if (form.currency !== 'USD') return form.amount
-  return Math.round((Number(form.amount) || 0) * (rate.value?.rate ?? 0))
+  if (form.currency !== 'USD') return parseMoney(form.amount, 'IDR')
+  return Math.round(parseMoney(form.amount, 'USD') * (rate.value?.rate ?? 0))
 })
 
 const showUsd = ref(false)
@@ -109,7 +109,7 @@ function startCreate() {
 }
 
 async function save() {
-  await send('/subscriptions', { method: 'POST', body: form })
+  await send('/subscriptions', { method: 'POST', body: { ...form, amount: parseMoney(form.amount, form.currency) } })
   toast.add({ title: 'Langganan ditambahkan dan pembayaran tercatat', color: 'success' })
   open.value = false
 }
@@ -164,7 +164,7 @@ async function savePayment() {
     method: 'POST',
     body: {
       paid_on: payForm.paid_on,
-      amount: payForm.amount,
+      amount: parseMoney(payForm.amount, paying.value.currency),
       currency: paying.value.currency,
       payment_method: payForm.payment_method
     }
@@ -367,7 +367,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
           <UFormField label="Vendor" required><UInput v-model="form.vendor" class="w-full" /></UFormField>
-          <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
+          <UFormField label="Divisi"><CreatableSelect v-model="form.department" :options="departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable /></UFormField>
           <UFormField label="Link web" required class="sm:col-span-2">
             <UInput v-model="form.website_url" placeholder="https://" required class="w-full" />
           </UFormField>
@@ -385,7 +385,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
             <USelect v-model="form.payment_method" :items="paymentMethods" class="w-full" />
           </UFormField>
           <UFormField :label="form.cost_mode === 'variable' ? (form.currency === 'USD' ? 'Estimasi (USD)' : 'Estimasi (IDR)') : (form.currency === 'USD' ? 'Biaya (USD)' : 'Biaya (IDR)')">
-            <UInput v-model.number="form.amount" type="number" min="0" :step="form.currency === 'USD' ? '0.01' : '1'" class="w-full" />
+            <MoneyInput v-model="form.amount" :currency="form.currency" placeholder="Ketik biaya" />
           </UFormField>
           <p v-if="form.cost_mode === 'variable'" class="text-xs text-dimmed sm:col-span-2">Untuk SaaS seperti Vercel atau Supabase. Catat tagihan aktual setiap periode, biayanya boleh lebih atau kurang.</p>
           <p v-if="form.currency === 'USD'" class="text-xs text-dimmed sm:col-span-2">
@@ -409,7 +409,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
         <form class="grid gap-4" @submit.prevent="savePayment">
           <UFormField label="Tanggal bayar"><AppDatePicker v-model="payForm.paid_on" /></UFormField>
           <UFormField :label="paying?.currency === 'USD' ? 'Jumlah aktual (USD)' : 'Jumlah aktual (IDR)'" required>
-            <UInput v-model.number="payForm.amount" type="number" min="0" :step="paying?.currency === 'USD' ? '0.01' : '1'" class="w-full" />
+            <MoneyInput v-model="payForm.amount" :currency="paying?.currency ?? 'IDR'" placeholder="Ketik biaya" />
           </UFormField>
           <UFormField label="Metode pembayaran">
             <USelect v-model="payForm.payment_method" :items="paymentMethods" class="w-full" />

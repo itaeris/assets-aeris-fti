@@ -45,6 +45,27 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->format('Ymd'));
     }
 
+    public function test_asset_accepts_custom_status_condition_department_and_location(): void
+    {
+        $this->postJson('/api/assets', [
+            'name' => 'Lenovo Ideapad Slim 5i',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'serial' => 'LN-CUSTOM-001',
+            'price' => 12000000,
+            'status' => 'Cadangan',
+            'condition' => 'Refurbished',
+            'department' => 'GA',
+            'location' => 'Gudang Lt 2',
+            'purchase_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'Cadangan')
+            ->assertJsonPath('condition', 'Refurbished')
+            ->assertJsonPath('department', 'GA')
+            ->assertJsonPath('location', 'Gudang Lt 2');
+    }
+
     public function test_second_laptop_in_the_same_year_gets_a_unique_barcode(): void
     {
         $payload = [
@@ -67,26 +88,22 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('barcode', 'IT-AERIS-LP-20230509-2');
     }
 
-    public function test_asset_rejects_unknown_location_with_422(): void
+    public function test_asset_requires_location(): void
     {
         $this->postJson('/api/assets', [
             'name' => 'Asus Zenbook 14',
             'category' => 'Laptop',
             'brand' => 'ASUS',
-            'processor' => 'Intel Core i5',
-            'ram' => '16GB',
-            'storage' => '512GB SSD',
             'serial' => 'ZB-002',
             'price' => 15000000,
             'status' => 'Tersedia',
             'condition' => 'Baik',
             'department' => 'IT',
-            'location' => 'Gudang IT',
             'purchase_date' => now()->toDateString(),
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('location')
-            ->assertJsonPath('errors.location.0', 'Lokasi harus Headquarter, Warehouse, atau Store & Area.');
+            ->assertJsonPath('errors.location.0', 'Lokasi wajib dipilih.');
     }
 
     public function test_overview_returns_summary_counts(): void
@@ -166,6 +183,11 @@ class OperationsModulesTest extends TestCase
 
         $this->assertSame(3, $part->fresh()->quantity);
         $this->assertTrue(PartInstallation::withTrashed()->find($installationId)->trashed());
+
+        $this->getJson('/api/trash')
+            ->assertOk()
+            ->assertJsonPath('data.0.type', 'part_history')
+            ->assertJsonPath('data.0.label', $part->name.' dipasang di '.$asset->name);
     }
 
     public function test_part_requires_a_unique_serial_number(): void
@@ -201,6 +223,20 @@ class OperationsModulesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('name', 'Hardisk 2TB')
             ->assertJsonPath('serial', 'HDD-2TB-001');
+    }
+
+    public function test_part_accepts_a_custom_category(): void
+    {
+        $this->postJson('/api/parts', [
+            'name' => 'Webcam Logitech C920',
+            'serial' => 'CAM-CUSTOM-001',
+            'category' => 'Webcam',
+            'quantity' => 1,
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('category', 'Webcam');
     }
 
     public function test_part_can_be_assigned_to_a_user(): void
@@ -321,6 +357,29 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('errors.notes.0', 'Catatan kerusakan wajib diisi.');
     }
 
+    public function test_handover_accepts_a_custom_reason(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'assigned_to' => 'Sinta Lestari',
+            'department' => 'IT',
+        ]);
+
+        $this->postJson('/api/handovers', [
+            'asset_id' => $asset->id,
+            'employee_name' => 'Sinta Lestari',
+            'department' => 'IT',
+            'reason' => 'Mutasi',
+            'received_on' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('reason', 'Mutasi');
+
+        $this->assertDatabaseHas('employees', [
+            'name' => 'Sinta Lestari',
+            'is_active' => true,
+        ]);
+    }
+
     public function test_resign_handover_deactivates_employee_and_can_return_to_stock(): void
     {
         $asset = Asset::factory()->assigned()->create([
@@ -360,6 +419,49 @@ class OperationsModulesTest extends TestCase
         $this->assertNull($asset->fresh()->deleted_at);
     }
 
+    public function test_deleted_trash_item_can_be_previewed(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'name' => 'Asus Zenbook 14 UM342Y',
+        ]);
+
+        $this->deleteJson("/api/hardware-assets/{$asset->id}")->assertOk();
+
+        $this->getJson('/api/trash/hardware/'.$asset->id)
+            ->assertOk()
+            ->assertJsonPath('id', $asset->id)
+            ->assertJsonPath('type', 'hardware')
+            ->assertJsonPath('fields.0.value', 'Asus Zenbook 14 UM342Y');
+
+        $this->getJson('/api/trash/hardware/'.$asset->id)
+            ->assertOk();
+
+        $asset->restore();
+
+        $this->getJson('/api/trash/hardware/'.$asset->id)->assertNotFound();
+    }
+
+    public function test_trash_includes_thumbnail_for_deleted_hardware(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'name' => 'Asus Zenbook 14 UM342Y',
+        ]);
+        $image = $asset->images()->create([
+            'menu' => 'hardware-asset',
+            'filename' => 'zenbook.jpg',
+            'original_name' => 'zenbook.jpg',
+            'sort_order' => 1,
+        ]);
+
+        $this->deleteJson("/api/hardware-assets/{$asset->id}")->assertOk();
+
+        $this->getJson('/api/trash')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $asset->id)
+            ->assertJsonPath('data.0.images.0.id', $image->id)
+            ->assertJsonPath('data.0.images.0.url', '/assets/'.$asset->id.'/images/'.$image->id);
+    }
+
     public function test_completed_repair_moves_to_archive(): void
     {
         $asset = Asset::factory()->create(['warranty_end' => now()->subDay()->toDateString()]);
@@ -381,5 +483,11 @@ class OperationsModulesTest extends TestCase
         $this->getJson('/api/repairs?scope=completed')
             ->assertOk()
             ->assertJsonPath('data.0.id', $repair->id);
+
+        $this->getJson("/api/repairs/{$repair->id}")
+            ->assertOk()
+            ->assertJsonPath('id', $repair->id)
+            ->assertJsonPath('status', 'completed')
+            ->assertJsonPath('asset.id', $asset->id);
     }
 }

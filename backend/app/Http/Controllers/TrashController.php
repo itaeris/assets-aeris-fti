@@ -14,6 +14,11 @@ class TrashController extends Controller
         return response()->json(['data' => $operations->trash()]);
     }
 
+    public function show(string $type, int $id, OperationsService $operations)
+    {
+        return response()->json($operations->trashItem($type, $id));
+    }
+
     public function restore(Request $request, OperationsService $operations)
     {
         $data = $request->validate([

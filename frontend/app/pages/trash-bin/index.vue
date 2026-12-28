@@ -10,14 +10,18 @@ const { data, status } = useApiFetch<{ data: TrashItem[] }>(`${apiBase}/trash`, 
 })
 
 const labels: Record<string, string> = {
-  hardware: 'Hardware',
+  hardware: 'Hardware Asset',
   stock: 'Stock Laptop',
   part: 'Part Stock',
-  part_history: 'Part History',
-  subscription: 'Software',
-  repair: 'Perbaikan',
-  handover: 'Handover',
-  rental: 'Rental'
+  part_history: 'Riwayat pemasangan part',
+  subscription: 'Langganan software',
+  repair: 'Arsip perbaikan',
+  handover: 'Serah terima perangkat',
+  rental: 'Peminjaman laptop'
+}
+
+function previewPath(item: TrashItem) {
+  return `/trash-bin/preview/${item.type}/${item.id}`
 }
 
 async function restore(item: TrashItem) {
@@ -53,13 +57,26 @@ useSeoMeta({ title: 'Trash Bin · Space Asset' })
             <tr v-if="!data?.data.length">
               <td colspan="5" class="px-4 py-12 text-center text-dimmed">Trash Bin kosong.</td>
             </tr>
-            <tr v-for="item in data?.data" :key="`${item.type}-${item.id}`" class="border-b border-default last:border-0">
+            <tr
+              v-for="item in data?.data"
+              :key="`${item.type}-${item.id}`"
+              class="cursor-pointer border-b border-default last:border-0 hover:bg-elevated"
+              @click="navigateTo(previewPath(item))"
+            >
               <td class="px-4 py-3">{{ labels[item.type] || item.type }}</td>
-              <td class="px-4 py-3">{{ item.label }}</td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-3">
+                  <RowThumb :images="item.images" :alt="item.label" />
+                  <span>{{ item.label }}</span>
+                </div>
+              </td>
               <td class="px-4 py-3">{{ formatDate(item.deleted_at.slice(0, 10)) }}</td>
               <td class="px-4 py-3">{{ formatDate(item.expires_at) }}</td>
-              <td class="px-4 py-3 text-right">
-                <UButton size="xs" label="Restore" @click="restore(item)" />
+              <td class="px-4 py-3" @click.stop>
+                <div class="flex items-center justify-end gap-1">
+                  <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="previewPath(item)" />
+                  <UButton icon="i-lucide-rotate-ccw" color="neutral" variant="ghost" size="sm" aria-label="Restore" @click="restore(item)" />
+                </div>
               </td>
             </tr>
           </tbody>

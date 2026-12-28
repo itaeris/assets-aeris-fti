@@ -28,6 +28,10 @@ const { data, status } = useApiFetch<{
 const availableItems = computed(() => (data.value?.available ?? []).map(asset => ({ label: `${asset.name} · ${asset.code}`, value: asset.id })))
 
 async function save() {
+  if (!availableItems.value.length) {
+    toast.add({ title: 'Belum ada stok laptop.', color: 'error' })
+    return
+  }
   await send('/rentals', { method: 'POST', body: form })
   toast.add({ title: 'Laptop dipinjamkan dan keluar dari stok', color: 'success' })
   open.value = false
@@ -103,9 +107,17 @@ useSeoMeta({ title: 'Laptop Rental · Space Asset' })
     <UModal v-model:open="open" title="Pinjamkan laptop dari stok">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
-          <UFormField label="Laptop tersedia" required><USelect v-model="form.asset_id" :items="availableItems" class="w-full" /></UFormField>
+          <UFormField label="Laptop tersedia" required>
+            <USelect
+              v-model="form.asset_id"
+              :items="availableItems"
+              :placeholder="availableItems.length ? 'Pilih laptop' : 'Belum ada stok'"
+              :disabled="!availableItems.length"
+              class="w-full"
+            />
+          </UFormField>
           <UFormField label="Peminjam" required><LarkUserSelect v-model="form.borrower" placeholder="Pilih peminjam dari Lark" /></UFormField>
-          <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
+          <UFormField label="Divisi"><CreatableSelect v-model="form.department" :options="departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable /></UFormField>
           <UFormField label="Tanggal pinjam"><AppDatePicker v-model="form.rented_on" /></UFormField>
           <UFormField label="Jatuh tempo"><AppDatePicker v-model="form.due_on" /></UFormField>
           <div class="flex justify-end gap-2">

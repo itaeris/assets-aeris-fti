@@ -15,6 +15,14 @@ export function formatMoney(amount: number, currency: string | null | undefined)
   return currency === 'USD' ? dollar.format(amount) : rupiah.format(amount)
 }
 
+export function parseMoney(value: number | string | null | undefined, currency: string | null | undefined = 'IDR') {
+  if (currency === 'USD') {
+    const amount = Number(String(value ?? '').replace(/,/g, ''))
+    return Number.isFinite(amount) ? amount : 0
+  }
+  return Number(String(value ?? '').replace(/\D/g, '')) || 0
+}
+
 export function categorySlug(category: string) {
   return category
     .normalize('NFD')
@@ -78,6 +86,26 @@ export function subscriptionIdFromSlug(slug: string) {
 
 export function subscriptionPath(subscription: { name: string, id: number }, page: 'preview' | 'manage') {
   return `/subscriptions/${page}/${encodeURIComponent(subscriptionSlug(subscription))}`
+}
+
+export function completeRepairedSlug(repair: { id: number, asset: { name: string } }) {
+  const name = repair.asset.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/(^-|-$)/g, '') || 'perbaikan'
+  return `${name}+${repair.id}`
+}
+
+export function completeRepairedIdFromSlug(slug: string) {
+  return barcodeFromStockSlug(slug)
+}
+
+export function completeRepairedPath(repair: { id: number, asset: { name: string } }, page: 'preview' | 'manage') {
+  return `/complete-repaired/${page}/${encodeURIComponent(completeRepairedSlug(repair))}`
 }
 
 export function rupiahShort(value: number) {

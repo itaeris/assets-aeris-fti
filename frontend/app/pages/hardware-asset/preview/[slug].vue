@@ -91,7 +91,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <CopyField label="Lokasi" :value="asset.location" />
         <CopyField label="Tanggal Beli" :value="formatDate(asset.purchase_date)" />
         <CopyField label="Harga Beli" :value="rupiah.format(asset.price)" />
-        <CopyField label="Departemen" :value="asset.department" />
+        <CopyField label="Divisi" :value="asset.department" />
         <CopyField label="Pengguna" :value="asset.assigned_to || 'Belum di-assign'" />
       </dl>
     </UCard>

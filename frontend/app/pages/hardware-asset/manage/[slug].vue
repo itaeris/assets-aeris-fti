@@ -132,14 +132,14 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Pengguna" required>
           <LarkUserSelect v-model="form.assigned_to" placeholder="Pilih pengguna dari Lark" />
         </UFormField>
-        <UFormField label="Departemen">
-          <USelect v-model="form.department" :items="departments" class="w-full" />
+        <UFormField label="Divisi">
+          <CreatableSelect v-model="form.department" :options="departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
         </UFormField>
         <UFormField label="Prosesor">
-          <UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" />
+          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" />
         </UFormField>
         <UFormField label="RAM">
-          <UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" />
+          <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
         </UFormField>
         <UFormField label="Storage" class="sm:col-span-2">
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
@@ -148,10 +148,10 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <UInput v-model="form.barcode" class="w-full font-mono" />
         </UFormField>
         <UFormField label="Kondisi">
-          <USelect v-model="form.condition" :items="conditions" class="w-full" />
+          <CreatableSelect v-model="form.condition" :options="conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" />
         </UFormField>
         <UFormField label="Lokasi" class="sm:col-span-2">
-          <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />
+          <CreatableSelect v-model="form.location" :options="locationItems(form.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" />
         </UFormField>
         <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="asset.images" />
         <p v-if="formError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ formError }}</p>

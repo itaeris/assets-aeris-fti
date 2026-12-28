@@ -12,7 +12,7 @@ const form = reactive({
   vendor: '',
   started_on: new Date().toISOString().slice(0, 10),
   estimated_done_on: '',
-  cost: 0,
+  cost: '' as number | string,
   status: 'in_progress',
   notes: ''
 })
@@ -22,7 +22,7 @@ function startCreate() {
   form.vendor = ''
   form.started_on = new Date().toISOString().slice(0, 10)
   form.estimated_done_on = ''
-  form.cost = 0
+  form.cost = ''
   form.status = 'in_progress'
   form.notes = ''
   open.value = true
@@ -30,7 +30,7 @@ function startCreate() {
 const completeForm = reactive({
   completed_on: new Date().toISOString().slice(0, 10),
   paid_on: new Date().toISOString().slice(0, 10),
-  cost: 0,
+  cost: '' as number | string,
   condition: 'Baik'
 })
 
@@ -43,14 +43,14 @@ async function save() {
     toast.add({ title: 'Catatan kerusakan wajib diisi.', color: 'error' })
     return
   }
-  await send('/repairs', { method: 'POST', body: { ...form, notes: form.notes.trim(), estimated_done_on: form.estimated_done_on || null } })
+  await send('/repairs', { method: 'POST', body: { ...form, cost: Number(String(form.cost).replace(/\D/g, '')) || 0, notes: form.notes.trim(), estimated_done_on: form.estimated_done_on || null } })
   toast.add({ title: 'Perbaikan dicatat', color: 'success' })
   open.value = false
 }
 
 async function complete() {
   if (!completing.value) return
-  await send(`/repairs/${completing.value.id}/complete`, { method: 'POST', body: completeForm })
+  await send(`/repairs/${completing.value.id}/complete`, { method: 'POST', body: { ...completeForm, cost: Number(String(completeForm.cost).replace(/\D/g, '')) || 0 } })
   toast.add({ title: 'Perbaikan selesai', color: 'success' })
   completing.value = null
 }
@@ -124,12 +124,20 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
     <UModal v-model:open="open" title="Kirim perangkat ke servis">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
-          <UFormField label="Perangkat" required><USelect v-model="form.asset_id" :items="assetItems" class="w-full" /></UFormField>
+          <UFormField label="Perangkat" required>
+            <USelect
+              v-model="form.asset_id"
+              :items="assetItems"
+              :placeholder="assetItems.length ? 'Pilih perangkat' : 'Belum ada stok'"
+              :disabled="!assetItems.length"
+              class="w-full"
+            />
+          </UFormField>
           <UFormField label="Vendor" required><UInput v-model="form.vendor" class="w-full" /></UFormField>
           <UFormField label="Tanggal mulai"><AppDatePicker v-model="form.started_on" /></UFormField>
           <UFormField label="Perkiraan selesai"><AppDatePicker v-model="form.estimated_done_on" clearable /></UFormField>
           <UFormField label="Status"><USelect v-model="form.status" :items="[{ label: 'Dalam proses', value: 'in_progress' }, { label: 'Tidak bisa diperbaiki', value: 'unrepairable' }]" class="w-full" /></UFormField>
-          <UFormField label="Estimasi biaya"><UInput v-model.number="form.cost" type="number" min="0" class="w-full" /></UFormField>
+          <UFormField label="Estimasi biaya"><MoneyInput v-model="form.cost" placeholder="Ketik biaya" /></UFormField>
           <UFormField label="Catatan kerusakan" required>
             <UTextarea v-model="form.notes" :rows="3" class="w-full" placeholder="Jelaskan kerusakan perangkat" />
           </UFormField>
@@ -146,7 +154,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
         <form class="grid gap-4" @submit.prevent="complete">
           <UFormField label="Tanggal selesai"><AppDatePicker v-model="completeForm.completed_on" /></UFormField>
           <UFormField label="Tanggal bayar"><AppDatePicker v-model="completeForm.paid_on" clearable /></UFormField>
-          <UFormField label="Total biaya"><UInput v-model.number="completeForm.cost" type="number" min="0" class="w-full" :disabled="completing?.warranty_covered" /></UFormField>
+          <UFormField label="Total biaya"><MoneyInput v-model="completeForm.cost" placeholder="Ketik biaya" :disabled="completing?.warranty_covered" /></UFormField>
           <UFormField label="Kondisi setelah servis"><USelect v-model="completeForm.condition" :items="conditions" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="completing = null" />

@@ -265,8 +265,8 @@ onBeforeUnmount(() => {
 
   <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
     <UCard class="xl:col-span-2" :ui="{ body: 'p-4 sm:p-5' }">
-      <h2 class="font-semibold">Aset per Departemen</h2>
-      <p class="mb-4 text-xs text-dimmed">Jumlah aset berstatus Dipakai di tiap departemen</p>
+      <h2 class="font-semibold">Aset per Divisi</h2>
+      <p class="mb-4 text-xs text-dimmed">Jumlah aset berstatus Dipakai di tiap divisi</p>
       <div class="relative h-60 sm:h-64 2xl:h-72">
         <canvas ref="deptEl" />
       </div>

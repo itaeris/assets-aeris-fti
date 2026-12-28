@@ -59,9 +59,9 @@ class HardwareAssetController extends Controller
     {
         $data = $request->validate([
             'assigned_to' => ['required', 'string', 'max:120'],
-            'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
-            'location' => ['required', Rule::in(AssetCatalog::LOCATIONS)],
-            'condition' => ['required', Rule::in(AssetCatalog::CONDITIONS)],
+            'department' => ['required', 'string', 'max:64'],
+            'location' => ['required', 'string', 'max:120'],
+            'condition' => ['required', 'string', 'max:64'],
             'processor' => ['nullable', 'string', 'max:120'],
             'ram' => ['nullable', 'string', 'max:64'],
             'storage' => ['nullable', 'string', 'max:64'],

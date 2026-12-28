@@ -30,8 +30,12 @@ export function useOperations() {
 
 export const departments = ['IT', 'Finance', 'HR', 'Marketing', 'Sales', 'Operasional', 'Legal', 'Direksi', 'Umum']
 export const conditions = ['Baik', 'Cukup', 'Buruk']
+export const statuses = ['Tersedia', 'Dipakai', 'Perbaikan', 'Rusak', 'Dihapus']
 export const partCategories = ['RAM', 'SSD', 'HDD', 'GPU', 'Baterai', 'Keyboard', 'Layar', 'Charger', 'Lainnya']
+export const processorOptions = ['AMD', 'Intel']
+export const ramOptions = ['4GB', '8GB', '16GB', '32GB', '64GB']
 export const locations = ['Headquarter', 'Warehouse', 'Store & Area']
+export const handoverReasons = ['Resign', 'Lainnya']
 
 export function locationItems(current?: string | null) {
   if (current && !locations.includes(current)) return [current, ...locations]

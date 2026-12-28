@@ -112,13 +112,22 @@ useSeoMeta({ title: 'Part History · Space Asset' })
     <UModal v-model:open="open" title="Catat pemasangan part">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
-          <UFormField label="Part"><USelect v-model="form.part_id" :items="partItems" class="w-full" /></UFormField>
+          <UFormField label="Part">
+            <USelect
+              v-model="form.part_id"
+              :items="partItems"
+              :placeholder="partItems.length ? 'Pilih part' : 'Belum ada stok'"
+              :disabled="!partItems.length"
+              class="w-full"
+            />
+          </UFormField>
           <UFormField label="Laptop / perangkat" required>
             <USelectMenu
               v-model="form.asset_id"
               :items="assetItems"
               value-key="value"
-              placeholder="Pilih laptop atau perangkat"
+              :placeholder="assetItems.length ? 'Pilih laptop atau perangkat' : 'Belum ada stok'"
+              :disabled="!assetItems.length"
               :search-input="{ placeholder: 'Cari laptop atau perangkat' }"
               class="w-full"
             />

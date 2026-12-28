@@ -71,7 +71,7 @@ useSeoMeta({ title: 'Laporan · Space Asset' })
           </table>
         </UCard>
         <UCard :ui="{ body: 'p-0 sm:p-0' }">
-          <div class="border-b border-default px-4 py-3 font-semibold sm:px-5">Aset dipakai per departemen</div>
+          <div class="border-b border-default px-4 py-3 font-semibold sm:px-5">Aset dipakai per divisi</div>
           <table class="w-full text-left text-sm">
             <tbody>
               <tr v-for="item in dashboard.departments" :key="item.name" class="border-b border-default last:border-0">

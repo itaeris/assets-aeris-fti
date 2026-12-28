@@ -28,7 +28,7 @@ const form = reactive({
   storage: '',
   barcode: '',
   serial: '',
-  price: 0,
+  price: '',
   status: 'Tersedia',
   condition: 'Baik',
   department: 'IT',
@@ -71,7 +71,7 @@ async function save() {
       method: 'PUT',
       body: {
         ...form,
-        price: Number(form.price) || 0,
+        price: Number(String(form.price).replace(/\D/g, '')) || 0,
         assigned_to: form.assigned_to || null,
         status: form.assigned_to ? 'Dipakai' : form.status,
         warranty_end: form.warranty_end || null,
@@ -133,10 +133,10 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <USelect v-model="form.category" :items="lists?.categories ?? ['Laptop']" class="w-full" />
         </UFormField>
         <UFormField label="Prosesor">
-          <UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" />
+          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" />
         </UFormField>
         <UFormField label="RAM">
-          <UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" />
+          <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
         </UFormField>
         <UFormField label="Storage" class="sm:col-span-2">
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
@@ -148,22 +148,22 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <UInput v-model="form.serial" class="w-full font-mono" />
         </UFormField>
         <UFormField label="Harga Beli (Rp)" required>
-          <UInput v-model.number="form.price" type="number" min="0" class="w-full" />
+          <MoneyInput v-model="form.price" />
         </UFormField>
         <UFormField label="Kondisi">
-          <USelect v-model="form.condition" :items="lists?.conditions ?? ['Baik', 'Cukup', 'Buruk']" class="w-full" />
+          <CreatableSelect v-model="form.condition" :options="lists?.conditions ?? conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" />
         </UFormField>
         <UFormField label="Status">
-          <USelect v-model="form.status" :items="lists?.statuses ?? ['Tersedia']" class="w-full" />
+          <CreatableSelect v-model="form.status" :options="lists?.statuses ?? statuses" storage-key="asset-statuses" placeholder="Pilih atau tambah status" :clearable="false" />
         </UFormField>
-        <UFormField label="Departemen">
-          <USelect v-model="form.department" :items="lists?.departments ?? ['IT']" class="w-full" />
+        <UFormField label="Divisi">
+          <CreatableSelect v-model="form.department" :options="lists?.departments ?? departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
         </UFormField>
         <UFormField label="Pengguna" class="sm:col-span-2">
           <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika masih di stok" />
         </UFormField>
         <UFormField label="Lokasi" class="sm:col-span-2">
-          <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />
+          <CreatableSelect v-model="form.location" :options="locationItems(form.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" />
         </UFormField>
         <UFormField label="Tanggal Beli" required>
           <AppDatePicker v-model="form.purchase_date" />

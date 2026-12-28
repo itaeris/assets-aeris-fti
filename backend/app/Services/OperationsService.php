@@ -328,8 +328,16 @@ class OperationsService
             $asset = Asset::query()->lockForUpdate()->findOrFail($data['asset_id']);
             $employee = $asset->employee ?? $this->findOrCreateEmployee($data['employee_name'], $data['department']);
 
+            $reason = trim((string) $data['reason']);
+            if (strcasecmp($reason, 'resign') === 0) {
+                $reason = 'resign';
+            } elseif (in_array(strtolower($reason), ['other', 'lainnya'], true)) {
+                $reason = 'other';
+            }
+
             $handover = Handover::query()->create([
                 ...$data,
+                'reason' => $reason,
                 'employee_id' => $employee->id,
                 'account_deactivated' => false,
                 'returned_to_stock' => false,
@@ -344,7 +352,7 @@ class OperationsService
 
             $this->record($asset, 'return', "Diterima dari {$data['employee_name']}");
 
-            if ($data['reason'] === 'resign') {
+            if ($reason === 'resign') {
                 $this->deactivateEmployee($employee, $handover);
             }
 
@@ -507,13 +515,47 @@ class OperationsService
         $items = collect()
             ->merge($this->trashedRows(Asset::class, 'hardware', fn (Asset $asset) => $asset->name.' · '.$asset->code, $cutoff))
             ->merge($this->trashedRows(Part::class, 'part', fn (Part $part) => $part->name.' · '.$part->code, $cutoff))
-            ->merge($this->trashedRows(PartInstallation::class, 'part_history', fn (PartInstallation $row) => 'Pemasangan #'.$row->id, $cutoff))
+            ->merge($this->trashedRows(PartInstallation::class, 'part_history', fn (PartInstallation $row) => $this->trashLabel('part_history', $row), $cutoff))
             ->merge($this->trashedRows(Subscription::class, 'subscription', fn (Subscription $row) => $row->name, $cutoff))
-            ->merge($this->trashedRows(Repair::class, 'repair', fn (Repair $row) => 'Perbaikan #'.$row->id, $cutoff))
-            ->merge($this->trashedRows(Handover::class, 'handover', fn (Handover $row) => $row->employee_name, $cutoff))
-            ->merge($this->trashedRows(Rental::class, 'rental', fn (Rental $row) => $row->borrower, $cutoff));
+            ->merge($this->trashedRows(Repair::class, 'repair', fn (Repair $row) => $this->trashLabel('repair', $row), $cutoff))
+            ->merge($this->trashedRows(Handover::class, 'handover', fn (Handover $row) => $this->trashLabel('handover', $row), $cutoff))
+            ->merge($this->trashedRows(Rental::class, 'rental', fn (Rental $row) => $this->trashLabel('rental', $row), $cutoff));
 
         return $items->sortByDesc('deleted_at')->values()->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function trashItem(string $type, int $id): array
+    {
+        $this->purgeExpiredTrash();
+        $cutoff = now()->subDays(30);
+        $model = $this->trashModel($type)::onlyTrashed()
+            ->where('deleted_at', '>=', $cutoff)
+            ->findOrFail($id);
+
+        if ($model instanceof Asset || $model instanceof Part) {
+            $model->load('images');
+        } elseif ($model instanceof Repair || $model instanceof Handover || $model instanceof Rental) {
+            $model->load(['asset.images']);
+        } elseif ($model instanceof PartInstallation) {
+            $model->load(['part.images', 'asset.images']);
+        }
+
+        return [
+            'id' => $model->id,
+            'type' => $type,
+            'label' => $this->trashLabel($type, $model),
+            'deleted_at' => $model->deleted_at?->toIso8601String(),
+            'expires_at' => $model->deleted_at?->copy()->addDays(30)->toDateString(),
+            'images' => $this->trashImages($model),
+            'image_kind' => $model instanceof Part || ($model instanceof PartInstallation && $model->part) ? 'parts' : 'assets',
+            'image_owner_id' => $model instanceof Part
+                ? $model->id
+                : ($model instanceof PartInstallation ? ($model->part?->id ?? $model->asset?->id) : ($model instanceof Asset ? $model->id : $model->asset?->id)),
+            'fields' => $this->trashFields($model),
+        ];
     }
 
     public function restoreTrash(string $type, int $id): void
@@ -600,9 +642,19 @@ class OperationsService
      */
     private function trashedRows(string $class, string $type, callable $label, $cutoff): array
     {
-        return $class::onlyTrashed()
+        $query = $class::onlyTrashed()
             ->where('deleted_at', '>=', $cutoff)
-            ->latest('deleted_at')
+            ->latest('deleted_at');
+
+        if (in_array($class, [Asset::class, Part::class], true)) {
+            $query->with('images');
+        } elseif (in_array($class, [Repair::class, Handover::class, Rental::class], true)) {
+            $query->with(['asset.images']);
+        } elseif ($class === PartInstallation::class) {
+            $query->with(['part.images', 'asset.images']);
+        }
+
+        return $query
             ->get()
             ->map(fn ($row) => [
                 'id' => $row->id,
@@ -610,13 +662,187 @@ class OperationsService
                 'label' => $label($row),
                 'deleted_at' => $row->deleted_at?->toIso8601String(),
                 'expires_at' => $row->deleted_at?->copy()->addDays(30)->toDateString(),
+                'images' => $this->trashImages($row),
             ])
             ->all();
     }
 
     /**
+     * @return list<array{id: int, name: string, url: string}>
+     */
+    private function trashImages(mixed $row): array
+    {
+        if ($row instanceof Asset) {
+            return $this->assetImagePayload($row);
+        }
+
+        if ($row instanceof Part) {
+            return $this->partImagePayload($row);
+        }
+
+        if ($row instanceof PartInstallation) {
+            if ($row->part) {
+                return $this->partImagePayload($row->part);
+            }
+
+            return $row->asset ? $this->assetImagePayload($row->asset) : [];
+        }
+
+        return $row->asset instanceof Asset ? $this->assetImagePayload($row->asset) : [];
+    }
+
+    /**
+     * @return list<array{id: int, name: string, url: string}>
+     */
+    private function assetImagePayload(Asset $asset): array
+    {
+        return $asset->images->map(fn ($image) => [
+            'id' => $image->id,
+            'name' => $image->original_name,
+            'url' => '/assets/'.$asset->id.'/images/'.$image->id,
+        ])->values()->all();
+    }
+
+    /**
+     * @return list<array{id: int, name: string, url: string}>
+     */
+    private function partImagePayload(Part $part): array
+    {
+        return $part->images->map(fn ($image) => [
+            'id' => $image->id,
+            'name' => $image->original_name,
+            'url' => '/parts/'.$part->id.'/images/'.$image->id,
+        ])->values()->all();
+    }
+
+    /**
      * @return class-string
      */
+    private function trashLabel(string $type, mixed $row): string
+    {
+        return match ($type) {
+            'hardware', 'stock' => $row->name.' · '.$row->code,
+            'part' => $row->name.' · '.$row->code,
+            'part_history' => ($row->part?->name ?: 'Part tidak tercatat').' dipasang di '.($row->asset?->name ?: 'perangkat tidak tercatat'),
+            'subscription' => $row->name,
+            'repair' => ($row->asset?->name ?: 'Perangkat').' · '.($row->vendor ?: 'Perbaikan'),
+            'handover' => $row->employee_name.($row->asset?->name ? ' · '.$row->asset->name : ''),
+            'rental' => $row->borrower.($row->asset?->name ? ' · '.$row->asset->name : ''),
+            default => (string) $row->id,
+        };
+    }
+
+    /**
+     * @return list<array{label: string, value: string|int|null, mono?: bool}>
+     */
+    private function trashFields(mixed $row): array
+    {
+        if ($row instanceof Asset) {
+            return [
+                ['label' => 'Nama', 'value' => $row->name],
+                ['label' => 'Kode', 'value' => $row->code, 'mono' => true],
+                ['label' => 'Serial', 'value' => $row->serial, 'mono' => true],
+                ['label' => 'Barcode', 'value' => $row->barcode ?: $row->code, 'mono' => true],
+                ['label' => 'Kategori', 'value' => $row->category],
+                ['label' => 'Merek', 'value' => $row->brand],
+                ['label' => 'Prosesor', 'value' => $row->processor],
+                ['label' => 'RAM', 'value' => $row->ram],
+                ['label' => 'Storage', 'value' => $row->storage],
+                ['label' => 'Status', 'value' => $row->status],
+                ['label' => 'Kondisi', 'value' => $row->condition],
+                ['label' => 'Departemen', 'value' => $row->department],
+                ['label' => 'Pengguna', 'value' => $row->assigned_to ?: 'Belum di-assign'],
+                ['label' => 'Lokasi', 'value' => $row->location],
+                ['label' => 'Harga beli', 'value' => $row->price],
+                ['label' => 'Tanggal beli', 'value' => $row->purchase_date?->toDateString()],
+                ['label' => 'Garansi', 'value' => $row->warranty_end?->toDateString()],
+            ];
+        }
+
+        if ($row instanceof Part) {
+            return [
+                ['label' => 'Nama', 'value' => $row->name],
+                ['label' => 'Kode', 'value' => $row->code, 'mono' => true],
+                ['label' => 'Serial', 'value' => $row->serial, 'mono' => true],
+                ['label' => 'Barcode', 'value' => $row->barcode ?: $row->code, 'mono' => true],
+                ['label' => 'Kategori', 'value' => $row->category],
+                ['label' => 'Spesifikasi', 'value' => $row->spec],
+                ['label' => 'Qty', 'value' => $row->quantity],
+                ['label' => 'Lokasi', 'value' => $row->location],
+                ['label' => 'Pengguna', 'value' => $row->assigned_to ?: 'Belum di-assign'],
+                ['label' => 'Tanggal beli', 'value' => $row->purchase_date?->toDateString()],
+                ['label' => 'Catatan', 'value' => $row->notes],
+            ];
+        }
+
+        if ($row instanceof PartInstallation) {
+            return [
+                ['label' => 'Part', 'value' => $row->part ? $row->part->name.' · '.$row->part->code : null],
+                ['label' => 'Jumlah', 'value' => $row->quantity],
+                ['label' => 'Dipasang di', 'value' => $row->asset ? $row->asset->name.' · '.$row->asset->code : null],
+                ['label' => 'Pengguna', 'value' => $row->asset?->assigned_to],
+                ['label' => 'Tanggal pasang', 'value' => $row->installed_on?->toDateString()],
+                ['label' => 'Dipasang oleh', 'value' => $row->installed_by],
+                ['label' => 'Catatan', 'value' => $row->notes],
+            ];
+        }
+
+        if ($row instanceof Subscription) {
+            return [
+                ['label' => 'Nama', 'value' => $row->name],
+                ['label' => 'Vendor', 'value' => $row->vendor],
+                ['label' => 'Divisi', 'value' => $row->department],
+                ['label' => 'Link web', 'value' => $row->website_url],
+                ['label' => 'Alasan pakai service', 'value' => $row->usage_reason],
+                ['label' => 'Siklus', 'value' => $row->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'],
+                ['label' => 'Mata uang', 'value' => $row->currency],
+                ['label' => 'Biaya', 'value' => $row->amount],
+                ['label' => 'Status', 'value' => $row->status],
+                ['label' => 'Mulai', 'value' => $row->started_on?->toDateString()],
+                ['label' => 'Catatan', 'value' => $row->notes],
+            ];
+        }
+
+        if ($row instanceof Repair) {
+            return [
+                ['label' => 'Perangkat', 'value' => $row->asset ? $row->asset->name.' · '.$row->asset->code : null],
+                ['label' => 'Vendor', 'value' => $row->vendor],
+                ['label' => 'Tanggal mulai', 'value' => $row->started_on?->toDateString()],
+                ['label' => 'Perkiraan selesai', 'value' => $row->estimated_done_on?->toDateString()],
+                ['label' => 'Tanggal selesai', 'value' => $row->completed_on?->toDateString()],
+                ['label' => 'Status', 'value' => $row->status],
+                ['label' => 'Biaya', 'value' => $row->cost],
+                ['label' => 'Catatan kerusakan', 'value' => $row->notes],
+            ];
+        }
+
+        if ($row instanceof Handover) {
+            return [
+                ['label' => 'Karyawan', 'value' => $row->employee_name],
+                ['label' => 'Divisi', 'value' => $row->department],
+                ['label' => 'Perangkat', 'value' => $row->asset ? $row->asset->name.' · '.$row->asset->code : null],
+                ['label' => 'Alasan', 'value' => $row->reason],
+                ['label' => 'Tanggal terima', 'value' => $row->received_on?->toDateString()],
+                ['label' => 'Catatan', 'value' => $row->notes],
+            ];
+        }
+
+        if ($row instanceof Rental) {
+            return [
+                ['label' => 'Peminjam', 'value' => $row->borrower],
+                ['label' => 'Divisi', 'value' => $row->department],
+                ['label' => 'Perangkat', 'value' => $row->asset ? $row->asset->name.' · '.$row->asset->code : null],
+                ['label' => 'Tanggal pinjam', 'value' => $row->rented_on?->toDateString()],
+                ['label' => 'Jatuh tempo', 'value' => $row->due_on?->toDateString()],
+                ['label' => 'Tanggal kembali', 'value' => $row->returned_on?->toDateString()],
+                ['label' => 'Status', 'value' => $row->status],
+                ['label' => 'Catatan', 'value' => $row->notes],
+            ];
+        }
+
+        return [];
+    }
+
     private function trashModel(string $type): string
     {
         return match ($type) {

@@ -131,4 +131,11 @@ export interface TrashItem {
   label: string
   deleted_at: string
   expires_at: string
+  images?: { id: number, name: string, url: string }[]
+}
+
+export interface TrashDetail extends TrashItem {
+  image_kind: 'assets' | 'parts'
+  image_owner_id: number | null
+  fields: { label: string, value: string | number | null, mono?: boolean }[]
 }

@@ -30,11 +30,11 @@ class AssetRequest extends FormRequest
             'barcode' => ['nullable', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
             'serial' => ['required', 'string', 'max:64', Rule::unique('assets', 'serial')->ignore($asset)],
             'price' => ['required', 'integer', 'min:0'],
-            'status' => ['required', Rule::in(AssetCatalog::STATUSES)],
-            'condition' => ['required', Rule::in(AssetCatalog::CONDITIONS)],
-            'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
+            'status' => ['required', 'string', 'max:64'],
+            'condition' => ['required', 'string', 'max:64'],
+            'department' => ['required', 'string', 'max:64'],
             'assigned_to' => ['nullable', 'string', 'max:120'],
-            'location' => ['required', Rule::in(AssetCatalog::LOCATIONS)],
+            'location' => ['required', 'string', 'max:120'],
             'purchase_date' => ['required', 'date', 'before_or_equal:today'],
             'warranty_end' => ['nullable', 'date'],
         ];
@@ -52,7 +52,6 @@ class AssetRequest extends FormRequest
             'purchase_date.required' => 'Tanggal beli wajib diisi.',
             'purchase_date.before_or_equal' => 'Tanggal beli tidak boleh di masa depan.',
             'location.required' => 'Lokasi wajib dipilih.',
-            'location.in' => 'Lokasi harus Headquarter, Warehouse, atau Store & Area.',
         ];
     }
 }

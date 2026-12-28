@@ -101,7 +101,7 @@ useSeoMeta({ title: () => part.value ? `Edit ${part.value.name} · Space Asset` 
           <UInput v-model="form.serial" required class="w-full font-mono" />
         </UFormField>
         <UFormField label="Kategori">
-          <USelect v-model="form.category" :items="partCategories" class="w-full" />
+          <CreatableSelect v-model="form.category" :options="partCategories" storage-key="part-categories" placeholder="Pilih atau tambah kategori" :clearable="false" />
         </UFormField>
         <UFormField label="Jumlah">
           <UInput v-model.number="form.quantity" type="number" min="0" class="w-full" />

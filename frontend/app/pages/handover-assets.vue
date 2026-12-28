@@ -9,7 +9,7 @@ const form = reactive({
   asset_id: undefined as number | undefined,
   employee_name: '',
   department: 'IT',
-  reason: 'resign',
+  reason: 'Resign',
   received_on: new Date().toISOString().slice(0, 10),
   notes: ''
 })
@@ -33,7 +33,7 @@ watch(() => form.asset_id, (id) => {
 
 async function save() {
   await send('/handovers', { method: 'POST', body: form })
-  toast.add({ title: form.reason === 'resign' ? 'Handover dicatat dan akun karyawan dinonaktifkan' : 'Handover dicatat', color: 'success' })
+  toast.add({ title: form.reason.trim().toLowerCase() === 'resign' ? 'Handover dicatat dan akun karyawan dinonaktifkan' : 'Handover dicatat', color: 'success' })
   open.value = false
 }
 
@@ -89,7 +89,7 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
                 <div class="font-mono text-xs text-dimmed">{{ row.asset.code }}</div>
               </td>
               <td class="px-4 py-3">{{ row.employee_name }} · {{ row.department }}</td>
-              <td class="px-4 py-3">{{ row.reason === 'resign' ? 'Resign' : 'Lainnya' }}</td>
+              <td class="px-4 py-3">{{ row.reason === 'resign' ? 'Resign' : row.reason === 'other' ? 'Lainnya' : row.reason }}</td>
               <td class="px-4 py-3">{{ formatDate(row.received_on) }}</td>
               <td class="px-4 py-3">
                 <span v-if="row.returned_to_stock">Sudah masuk stok</span>
@@ -109,10 +109,18 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
     <UModal v-model:open="open" title="Catat serah terima">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
-          <UFormField label="Perangkat" required><USelect v-model="form.asset_id" :items="heldItems" class="w-full" /></UFormField>
+          <UFormField label="Perangkat" required>
+            <USelect
+              v-model="form.asset_id"
+              :items="heldItems"
+              :placeholder="heldItems.length ? 'Pilih perangkat' : 'Belum ada stok'"
+              :disabled="!heldItems.length"
+              class="w-full"
+            />
+          </UFormField>
           <UFormField label="Karyawan" required><LarkUserSelect v-model="form.employee_name" placeholder="Pilih karyawan dari Lark" /></UFormField>
-          <UFormField label="Divisi"><USelect v-model="form.department" :items="departments" class="w-full" /></UFormField>
-          <UFormField label="Alasan"><USelect v-model="form.reason" :items="[{ label: 'Resign', value: 'resign' }, { label: 'Lainnya', value: 'other' }]" class="w-full" /></UFormField>
+          <UFormField label="Divisi"><CreatableSelect v-model="form.department" :options="departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable /></UFormField>
+          <UFormField label="Alasan"><CreatableSelect v-model="form.reason" :options="handoverReasons" storage-key="handover-reasons" placeholder="Pilih atau tambah alasan" :clearable="false" /></UFormField>
           <UFormField label="Tanggal diterima"><AppDatePicker v-model="form.received_on" /></UFormField>
           <UFormField label="Catatan"><UInput v-model="form.notes" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2">

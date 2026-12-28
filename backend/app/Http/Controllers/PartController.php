@@ -6,7 +6,6 @@ use App\Models\Part;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
 use App\Support\AssetCatalog;
-use App\Support\OperationsCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -100,7 +99,7 @@ class PartController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'serial' => ['required', 'string', 'max:64', Rule::unique('parts', 'serial')->ignore($part)],
-            'category' => ['required', Rule::in(OperationsCatalog::PART_CATEGORIES)],
+            'category' => ['required', 'string', 'max:64'],
             'spec' => ['nullable', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:0'],
             'location' => ['nullable', Rule::in(AssetCatalog::LOCATIONS)],

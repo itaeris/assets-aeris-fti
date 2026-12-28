@@ -194,11 +194,11 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
           <UFormField label="Pengguna" required>
             <LarkUserSelect v-model="assignForm.assigned_to" placeholder="Pilih user dari Lark" />
           </UFormField>
-          <UFormField label="Departemen">
-            <USelect v-model="assignForm.department" :items="meta?.departments ?? ['IT']" class="w-full" />
+          <UFormField label="Divisi">
+            <CreatableSelect v-model="assignForm.department" :options="meta?.departments ?? departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
           </UFormField>
           <UFormField label="Lokasi">
-            <USelect v-model="assignForm.location" :items="locationItems(assignForm.location)" class="w-full" />
+            <CreatableSelect v-model="assignForm.location" :options="locationItems(assignForm.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" />
           </UFormField>
           <p v-if="assignError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{{ assignError }}</p>
           <div class="flex justify-end gap-2">

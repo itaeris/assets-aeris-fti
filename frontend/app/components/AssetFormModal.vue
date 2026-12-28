@@ -27,7 +27,7 @@ function blank() {
     storage: '',
     barcode: '',
     serial: '',
-    price: 0,
+    price: '',
     status: 'Tersedia',
     condition: 'Baik',
     department: 'IT',
@@ -74,7 +74,7 @@ async function submit() {
   saving.value = true
   error.value = ''
   try {
-    const body = { ...form, price: Number(form.price) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, ram: form.ram || null, storage: form.storage || null, barcode: form.barcode || null }
+    const body = { ...form, price: Number(String(form.price).replace(/\D/g, '')) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, ram: form.ram || null, storage: form.storage || null, barcode: form.barcode || null }
     const id = editing.value?.id
     const saved = await apiFetch<{ id?: number, data?: { id: number } }>(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
       method: id ? 'PUT' : 'POST',
@@ -112,13 +112,13 @@ async function submit() {
           <UInput v-model="form.brand" class="w-full" />
         </UFormField>
         <UFormField label="Status">
-          <USelect v-model="form.status" :items="lists?.statuses ?? []" class="w-full" />
+          <CreatableSelect v-model="form.status" :options="lists?.statuses ?? statuses" storage-key="asset-statuses" placeholder="Pilih atau tambah status" :clearable="false" />
         </UFormField>
         <UFormField label="Prosesor">
-          <UInput v-model="form.processor" class="w-full" placeholder="cth. Intel Core i5" />
+          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" />
         </UFormField>
         <UFormField label="RAM">
-          <UInput v-model="form.ram" class="w-full" placeholder="cth. 16GB" />
+          <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
         </UFormField>
         <UFormField label="Storage">
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
@@ -130,19 +130,19 @@ async function submit() {
           <UInput v-model="form.serial" class="w-full font-mono" />
         </UFormField>
         <UFormField label="Harga Beli (Rp)" required>
-          <UInput v-model.number="form.price" type="number" min="0" step="1000" class="w-full" />
+          <MoneyInput v-model="form.price" />
         </UFormField>
         <UFormField label="Kondisi">
-          <USelect v-model="form.condition" :items="lists?.conditions ?? []" class="w-full" />
+          <CreatableSelect v-model="form.condition" :options="lists?.conditions ?? conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" />
         </UFormField>
-        <UFormField label="Departemen">
-          <USelect v-model="form.department" :items="lists?.departments ?? []" class="w-full" />
+        <UFormField label="Divisi">
+          <CreatableSelect v-model="form.department" :options="lists?.departments ?? departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
         </UFormField>
         <UFormField label="Pengguna">
           <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika belum di-assign" />
         </UFormField>
         <UFormField label="Lokasi">
-          <USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" />
+          <CreatableSelect v-model="form.location" :options="locationItems(form.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" />
         </UFormField>
         <UFormField label="Tanggal Beli" required>
           <AppDatePicker v-model="form.purchase_date" />
