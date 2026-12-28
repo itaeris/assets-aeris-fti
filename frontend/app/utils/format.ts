@@ -15,6 +15,10 @@ export function formatMoney(amount: number, currency: string | null | undefined)
   return currency === 'USD' ? dollar.format(amount) : rupiah.format(amount)
 }
 
+export function formatPrice(price: number | null | undefined) {
+  return price == null ? '-' : rupiah.format(price)
+}
+
 export function parseMoney(value: number | string | null | undefined, currency: string | null | undefined = 'IDR') {
   if (currency === 'USD') {
     const amount = Number(String(value ?? '').replace(/,/g, ''))
@@ -115,8 +119,18 @@ export function rupiahShort(value: number) {
 }
 
 export function assetSpecs(asset: { processor?: string | null, processor_type?: string | null, gpu?: string | null, gpu_type?: string | null, ram?: string | null, storage?: string | null, specs?: string | null }) {
-  const parts = [asset.processor, asset.processor_type, asset.gpu, asset.gpu_type, asset.ram, asset.storage].filter(Boolean)
-  return parts.length ? parts.join(', ') : (asset.specs || '-')
+  const parts = [
+    specPart('Prosesor', asset.processor_type || asset.processor),
+    specPart('GPU', asset.gpu_type || asset.gpu),
+    specPart('RAM', asset.ram),
+    specPart('Storage', asset.storage)
+  ].filter(Boolean)
+
+  return parts.length ? parts.join(' · ') : (asset.specs || '-')
+}
+
+function specPart(label: string, value?: string | null) {
+  return value ? `${label} ${value}` : ''
 }
 
 export function formatDate(iso: string | null | undefined) {

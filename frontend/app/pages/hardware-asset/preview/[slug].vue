@@ -2,7 +2,7 @@
 import QRCode from 'qrcode'
 import type { Asset } from '~/types/inventory'
 import { barcodeSvg } from '~/utils/barcode'
-import { assetSpecs, barcodeFromStockSlug, formatDate, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
+import { assetSpecs, barcodeFromStockSlug, formatDate, formatPrice, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -93,7 +93,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <CopyField label="Kondisi" :value="asset.condition" />
         <CopyField label="Lokasi" :value="asset.location" />
         <CopyField label="Tanggal Beli" :value="formatDate(asset.purchase_date)" />
-        <CopyField label="Harga Beli" :value="rupiah.format(asset.price)" />
+        <CopyField label="Harga Beli" :value="formatPrice(asset.price)" />
         <CopyField label="Divisi" :value="asset.department" />
         <CopyField label="Pengguna" :value="asset.assigned_to || 'Belum di-assign'" />
       </dl>

@@ -63,7 +63,7 @@ watch(formOpen, (open) => {
       gpu_type: asset.gpu_type ?? '',
       barcode: asset.barcode ?? '',
       serial: asset.serial,
-      price: asset.price,
+      price: asset.price ?? '',
       status: asset.status,
       condition: asset.condition,
       department: asset.department,
@@ -87,7 +87,8 @@ async function submit() {
   saving.value = true
   error.value = ''
   try {
-    const body = { ...form, price: Number(String(form.price).replace(/\D/g, '')) || 0, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, processor_type: form.processor_type || null, ram: form.ram || null, storage: form.storage || null, gpu: form.gpu || null, gpu_type: form.gpu_type || null, barcode: form.barcode || null }
+    const priceDigits = String(form.price).replace(/\D/g, '')
+    const body = { ...form, price: priceDigits ? Number(priceDigits) : null, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, processor_type: form.processor_type || null, ram: form.ram || null, storage: form.storage || null, gpu: form.gpu || null, gpu_type: form.gpu_type || null, barcode: form.barcode || null }
     const id = editing.value?.id
     const saved = await apiFetch<{ id?: number, data?: { id: number } }>(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
       method: id ? 'PUT' : 'POST',
@@ -132,7 +133,7 @@ async function submit() {
           <CreatableSelect v-model="form.status" :options="lists?.statuses ?? statuses" storage-key="asset-statuses" placeholder="Pilih atau tambah status" :clearable="false" />
         </UFormField>
         <UFormField label="Prosesor">
-          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" />
+          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
         </UFormField>
         <UFormField label="Tipe Prosesor">
           <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
@@ -141,7 +142,7 @@ async function submit() {
           <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
         </UFormField>
         <UFormField label="GPU">
-          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" placeholder="Pilih atau tambah GPU" />
+          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable />
         </UFormField>
         <UFormField label="Tipe GPU">
           <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
@@ -155,7 +156,7 @@ async function submit() {
         <UFormField label="Serial Number" required>
           <UInput v-model="form.serial" class="w-full font-mono" />
         </UFormField>
-        <UFormField label="Harga Beli (Rp)" required>
+        <UFormField label="Harga Beli (Rp)">
           <MoneyInput v-model="form.price" />
         </UFormField>
         <UFormField label="Kondisi">

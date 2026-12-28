@@ -56,7 +56,7 @@ watch(asset, (value) => {
     gpu_type: value.gpu_type ?? '',
     barcode: value.barcode || value.code,
     serial: value.serial,
-    price: value.price,
+    price: value.price ?? '',
     status: value.status,
     condition: value.condition,
     department: value.department,
@@ -79,7 +79,7 @@ async function save() {
       method: 'PUT',
       body: {
         ...form,
-        price: Number(String(form.price).replace(/\D/g, '')) || 0,
+        price: String(form.price).replace(/\D/g, '') ? Number(String(form.price).replace(/\D/g, '')) : null,
         assigned_to: form.assigned_to || null,
         status: form.assigned_to ? 'Dipakai' : form.status,
         warranty_end: form.warranty_end || null,
@@ -145,7 +145,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <USelect v-model="form.category" :items="lists?.categories ?? ['Laptop']" class="w-full" />
         </UFormField>
         <UFormField label="Prosesor">
-          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" />
+          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
         </UFormField>
         <UFormField label="Tipe Prosesor">
           <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
@@ -154,7 +154,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
         </UFormField>
         <UFormField label="GPU">
-          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" placeholder="Pilih atau tambah GPU" />
+          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable />
         </UFormField>
         <UFormField label="Tipe GPU">
           <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
@@ -168,7 +168,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Serial Number" required>
           <UInput v-model="form.serial" class="w-full font-mono" />
         </UFormField>
-        <UFormField label="Harga Beli (Rp)" required>
+        <UFormField label="Harga Beli (Rp)">
           <MoneyInput v-model="form.price" />
         </UFormField>
         <UFormField label="Kondisi">

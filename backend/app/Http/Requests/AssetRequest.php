@@ -14,6 +14,13 @@ class AssetRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('price') === '' || $this->input('price') === null) {
+            $this->merge(['price' => null]);
+        }
+    }
+
     public function rules(): array
     {
         /** @var Asset|null $asset */
@@ -32,7 +39,7 @@ class AssetRequest extends FormRequest
             'gpu_type' => ['nullable', 'string', 'max:120'],
             'barcode' => ['nullable', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
             'serial' => ['required', 'string', 'max:64', Rule::unique('assets', 'serial')->ignore($asset)],
-            'price' => ['required', 'integer', 'min:0'],
+            'price' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', 'string', 'max:64'],
             'condition' => ['required', 'string', 'max:64'],
             'department' => ['required', 'string', 'max:64'],
@@ -50,7 +57,6 @@ class AssetRequest extends FormRequest
             'brand.required' => 'Merek wajib diisi.',
             'serial.required' => 'Serial number wajib diisi.',
             'serial.unique' => 'Serial number sudah terdaftar.',
-            'price.required' => 'Harga beli wajib diisi.',
             'price.integer' => 'Harga beli harus berupa angka.',
             'purchase_date.required' => 'Tanggal beli wajib diisi.',
             'purchase_date.before_or_equal' => 'Tanggal beli tidak boleh di masa depan.',

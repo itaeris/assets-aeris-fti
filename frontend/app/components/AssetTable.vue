@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Asset, Meta, Page } from '~/types/inventory'
-import { categoryIcon, formatDate, rupiah, statusColor } from '~/utils/format'
+import { categoryIcon, formatDate, formatPrice, rupiah, statusColor } from '~/utils/format'
 
 const config = useRuntimeConfig()
 const { version, search, showAsset, editAsset } = useInventory()
@@ -152,7 +152,7 @@ defineExpose({ exportCsv })
               <span>{{ asset.assigned_to || 'Belum di-assign' }}</span>
               <span>{{ asset.location }}</span>
             </span>
-            <span class="mt-1 block text-xs font-semibold">{{ rupiah.format(asset.price) }}</span>
+            <span class="mt-1 block text-xs font-semibold">{{ formatPrice(asset.price) }}</span>
           </button>
           <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" @click.stop="editAsset(asset)" />
         </div>
@@ -194,7 +194,7 @@ defineExpose({ exportCsv })
                 <span class="block text-xs text-dimmed">{{ asset.location }}</span>
               </td>
               <td class="whitespace-nowrap px-4 py-3">{{ formatDate(asset.purchase_date) }}</td>
-              <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ rupiah.format(asset.price) }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ formatPrice(asset.price) }}</td>
               <td class="whitespace-nowrap px-4 py-3">
                 <UBadge v-if="asset.warranty_days !== null && asset.warranty_days >= 0 && asset.warranty_days <= 90" color="warning" variant="subtle">
                   {{ asset.warranty_days }} hari lagi

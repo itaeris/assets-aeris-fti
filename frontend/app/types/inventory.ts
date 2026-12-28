@@ -35,7 +35,7 @@ export interface Asset {
   assigned_to: string | null
   location: string
   purchase_date: string
-  price: number
+  price: number | null
   warranty_end: string | null
   last_maintenance: string | null
   warranty_days: number | null

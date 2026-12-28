@@ -7,6 +7,7 @@ const props = withDefaults(defineProps<{
   placeholder?: string
   clearable?: boolean
   deletable?: boolean
+  migrateTo?: string
 }>(), {
   placeholder: 'Pilih atau tambah',
   clearable: true,
@@ -19,7 +20,21 @@ const hidden = ref<string[]>([])
 onMounted(() => {
   custom.value = readList(props.storageKey)
   hidden.value = readList(`${props.storageKey}-hidden`)
+  migrateLeftovers()
 })
+
+function migrateLeftovers() {
+  if (!props.migrateTo || !import.meta.client) return
+  const leftovers = custom.value.filter(item => !props.options.includes(item))
+  if (!leftovers.length) return
+  const types = readList(props.migrateTo)
+  for (const item of leftovers) {
+    if (!types.includes(item)) types.push(item)
+  }
+  localStorage.setItem(props.migrateTo, JSON.stringify(types))
+  custom.value = custom.value.filter(item => props.options.includes(item))
+  persist()
+}
 
 function readList(key: string) {
   try {
@@ -48,12 +63,15 @@ const items = computed(() => {
   for (const item of custom.value) {
     if (!values.includes(item) && !hidden.value.includes(item)) values.push(item)
   }
-  if (model.value && !values.includes(model.value)) values.unshift(model.value)
+  if (model.value && !values.includes(model.value) && (!props.migrateTo || props.options.includes(model.value) || custom.value.includes(model.value))) {
+    values.unshift(model.value)
+  }
   return values
 })
 
 function remember(value: string) {
   if (!value) return
+  if (props.migrateTo && !props.options.includes(value) && readList(props.migrateTo).includes(value)) return
   if (hidden.value.includes(value)) {
     hidden.value = hidden.value.filter(item => item !== value)
   }

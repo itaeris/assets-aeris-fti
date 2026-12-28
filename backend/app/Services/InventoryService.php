@@ -198,7 +198,7 @@ class InventoryService
             'assigned_to' => $assigned ? $data['assigned_to'] : null,
             'location' => filled($data['location'] ?? null) ? $data['location'] : 'Warehouse',
             'purchase_date' => $data['purchase_date'],
-            'price' => (int) $data['price'],
+            'price' => filled($data['price'] ?? null) ? (int) $data['price'] : null,
             'warranty_end' => filled($data['warranty_end'] ?? null) ? $data['warranty_end'] : null,
         ];
     }

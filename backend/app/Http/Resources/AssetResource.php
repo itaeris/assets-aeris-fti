@@ -12,7 +12,7 @@ class AssetResource extends JsonResource
     public function toArray(Request $request): array
     {
         $ownedDays = max(0, -1 * ($this->signedDays($this->purchase_date) ?? 0));
-        $bookValue = (int) round($this->price * max(0.1, 1 - ($ownedDays / (4 * 365))));
+        $bookValue = (int) round(((int) ($this->price ?? 0)) * max(0.1, 1 - ($ownedDays / (4 * 365))));
 
         return [
             'id' => $this->id,

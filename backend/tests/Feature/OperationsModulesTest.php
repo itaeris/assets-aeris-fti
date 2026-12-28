@@ -47,8 +47,25 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('storage', '512GB SSD')
             ->assertJsonPath('gpu', 'NVIDIA')
             ->assertJsonPath('gpu_type', 'NVIDIA GeForce RTX 4050')
-            ->assertJsonPath('specs', 'Intel, Intel Core i5, NVIDIA, NVIDIA GeForce RTX 4050, 16GB, 512GB SSD')
+            ->assertJsonPath('specs', 'Prosesor Intel Core i5 · GPU NVIDIA GeForce RTX 4050 · RAM 16GB · Storage 512GB SSD')
             ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->format('Ymd'));
+    }
+
+    public function test_asset_can_be_created_without_a_purchase_price(): void
+    {
+        $this->postJson('/api/assets', [
+            'name' => 'Lenovo Ideapad Slim 5',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'serial' => 'NO-PRICE-001',
+            'status' => 'Tersedia',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'location' => 'Warehouse',
+            'purchase_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('price', null);
     }
 
     public function test_new_asset_code_skips_codes_held_by_trashed_assets(): void

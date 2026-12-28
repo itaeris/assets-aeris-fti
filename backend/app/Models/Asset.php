@@ -76,19 +76,28 @@ class Asset extends Model
     public static function specSummary(array $data, ?string $fallback = null): ?string
     {
         $parts = array_values(array_filter([
-            $data['processor'] ?? null,
-            $data['processor_type'] ?? null,
-            $data['gpu'] ?? null,
-            $data['gpu_type'] ?? null,
-            $data['ram'] ?? null,
-            $data['storage'] ?? null,
-        ], fn ($value) => filled($value)));
+            self::specPart('Prosesor', $data['processor_type'] ?? null, $data['processor'] ?? null),
+            self::specPart('GPU', $data['gpu_type'] ?? null, $data['gpu'] ?? null),
+            self::specPart('RAM', $data['ram'] ?? null),
+            self::specPart('Storage', $data['storage'] ?? null),
+        ]));
 
         if ($parts === []) {
             return filled($data['specs'] ?? null) ? (string) $data['specs'] : $fallback;
         }
 
-        return implode(', ', $parts);
+        return implode(' · ', $parts);
+    }
+
+    private static function specPart(string $label, mixed ...$values): ?string
+    {
+        foreach ($values as $value) {
+            if (filled($value)) {
+                return $label.' '.$value;
+            }
+        }
+
+        return null;
     }
 
     /**
