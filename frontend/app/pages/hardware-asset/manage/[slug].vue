@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Asset } from '~/types/inventory'
+import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
 import type { Repair } from '~/types/operations'
 import { barcodeFromStockSlug, formatDate, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
@@ -8,6 +8,7 @@ const route = useRoute()
 const config = useRuntimeConfig()
 const toast = useToast()
 const { bump } = useInventory()
+const { data: meta } = useMetaData()
 const { syncImages } = useMedia()
 const imageFiles = ref<File[]>([])
 const removedImages = ref<MediaImage[]>([])
@@ -35,18 +36,27 @@ function repairStatusLabel(value: string) {
 const saving = ref(false)
 const formError = ref('')
 const form = reactive({
+  name: '',
+  category: 'Laptop',
+  brand: '',
   assigned_to: '',
   department: 'IT',
   location: 'Headquarter',
   condition: 'Baik',
+  status: 'Dipakai',
   processor: '',
   processor_type: '',
   ram: '',
   storage: '',
   gpu: '',
   gpu_type: '',
-  barcode: ''
+  barcode: '',
+  serial: '',
+  price: '' as number | string,
+  purchase_date: '',
+  warranty_end: ''
 })
+const lists = computed(() => meta.value as Meta | null)
 const draft = useFormDraft(`hardware-edit-${String(route.params.slug)}`, form)
 
 watch(asset, async (value) => {
@@ -64,17 +74,25 @@ watch(asset, async (value) => {
   }
 
   Object.assign(form, {
+    name: value.name,
+    category: value.category,
+    brand: value.brand,
     assigned_to: value.assigned_to ?? '',
     department: value.department,
     location: value.location,
     condition: value.condition,
+    status: value.status,
     processor: value.processor ?? '',
     processor_type: value.processor_type ?? '',
     ram: value.ram ?? '',
     storage: value.storage ?? '',
     gpu: value.gpu ?? '',
     gpu_type: value.gpu_type ?? '',
-    barcode: value.barcode || value.code
+    barcode: value.barcode || value.code,
+    serial: value.serial,
+    price: value.price ?? '',
+    purchase_date: value.purchase_date,
+    warranty_end: value.warranty_end ?? ''
   })
   draft.restore()
 }, { immediate: true })
@@ -84,10 +102,13 @@ async function save() {
   saving.value = true
   formError.value = ''
   try {
-    await apiFetch(`${config.public.apiBase}/hardware-assets/${asset.value.id}`, {
+    await apiFetch(`${config.public.apiBase}/assets/${asset.value.id}`, {
       method: 'PUT',
       body: {
         ...form,
+        price: String(form.price).replace(/\D/g, '') ? Number(String(form.price).replace(/\D/g, '')) : null,
+        assigned_to: form.assigned_to || null,
+        warranty_end: form.warranty_end || null,
         processor: form.processor || null,
         processor_type: form.processor_type || null,
         ram: form.ram || null,
@@ -141,11 +162,26 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
 
     <UCard>
       <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
+        <UFormField label="Nama / Model" required class="sm:col-span-2">
+          <UInput v-model="form.name" class="w-full" />
+        </UFormField>
+        <UFormField label="Merek" required>
+          <UInput v-model="form.brand" class="w-full" />
+        </UFormField>
+        <UFormField label="Kategori">
+          <USelect v-model="form.category" :items="lists?.categories ?? ['Laptop']" class="w-full" />
+        </UFormField>
+        <UFormField label="Serial Number" required>
+          <UInput v-model="form.serial" class="w-full font-mono" />
+        </UFormField>
+        <UFormField label="Barcode">
+          <UInput v-model="form.barcode" class="w-full font-mono" />
+        </UFormField>
         <UFormField label="Pengguna" required>
           <LarkUserSelect v-model="form.assigned_to" placeholder="Pilih pengguna dari Lark" />
         </UFormField>
         <UFormField label="Divisi">
-          <CreatableSelect v-model="form.department" :options="departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
+          <CreatableSelect v-model="form.department" :options="lists?.departments ?? departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
         </UFormField>
         <UFormField label="Prosesor">
           <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
@@ -162,17 +198,26 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Tipe GPU">
           <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
         </UFormField>
-        <UFormField label="Storage" class="sm:col-span-2">
+        <UFormField label="Storage">
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
         </UFormField>
-        <UFormField label="Barcode">
-          <UInput v-model="form.barcode" class="w-full font-mono" />
+        <UFormField label="Harga Beli (Rp)">
+          <MoneyInput v-model="form.price" />
         </UFormField>
         <UFormField label="Kondisi">
-          <CreatableSelect v-model="form.condition" :options="conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" />
+          <CreatableSelect v-model="form.condition" :options="lists?.conditions ?? conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" />
         </UFormField>
-        <UFormField label="Lokasi" class="sm:col-span-2">
+        <UFormField label="Status">
+          <CreatableSelect v-model="form.status" :options="lists?.statuses ?? statuses" storage-key="asset-statuses" placeholder="Pilih atau tambah status" :clearable="false" />
+        </UFormField>
+        <UFormField label="Lokasi">
           <CreatableSelect v-model="form.location" :options="locationItems(form.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" />
+        </UFormField>
+        <UFormField label="Tanggal Beli" required>
+          <AppDatePicker v-model="form.purchase_date" />
+        </UFormField>
+        <UFormField label="Garansi Berakhir">
+          <AppDatePicker v-model="form.warranty_end" clearable placeholder="Opsional" />
         </UFormField>
         <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="asset.images" />
         <p v-if="formError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ formError }}</p>

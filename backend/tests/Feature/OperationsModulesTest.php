@@ -401,6 +401,41 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('errors.notes.0', 'Catatan kerusakan wajib diisi.');
     }
 
+    public function test_assigned_hardware_can_update_identity_and_purchase_fields(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'name' => 'Acer Aspire AG14-71M',
+            'brand' => 'Acer',
+            'serial' => 'ACER-EDIT-001',
+            'price' => null,
+            'purchase_date' => '2025-12-22',
+        ]);
+
+        $this->putJson("/api/assets/{$asset->id}", [
+            'name' => 'Acer Aspire AG14-71M OLED',
+            'category' => 'Laptop',
+            'brand' => 'Acer',
+            'serial' => 'ACER-EDIT-001',
+            'price' => 12500000,
+            'status' => 'Dipakai',
+            'condition' => 'Sangat Baik',
+            'department' => 'Supply Chain',
+            'assigned_to' => $asset->assigned_to,
+            'location' => 'Headquarter',
+            'purchase_date' => '2025-12-22',
+            'processor' => 'Intel',
+            'processor_type' => 'Intel(R) Core(TM) Ultra 7 155H',
+            'gpu' => 'Intel',
+            'gpu_type' => 'Intel(R) Graphics',
+            'ram' => '16GB',
+            'storage' => '512GB',
+        ])
+            ->assertOk()
+            ->assertJsonPath('name', 'Acer Aspire AG14-71M OLED')
+            ->assertJsonPath('price', 12500000)
+            ->assertJsonPath('processor_type', 'Intel(R) Core(TM) Ultra 7 155H');
+    }
+
     public function test_asset_preview_lists_holders_in_hand_order(): void
     {
         $created = $this->postJson('/api/assets', [
