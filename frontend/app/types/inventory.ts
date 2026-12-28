@@ -13,8 +13,11 @@ export interface Asset {
   brand: string
   specs?: string | null
   processor?: string | null
+  processor_type?: string | null
   ram?: string | null
   storage?: string | null
+  gpu?: string | null
+  gpu_type?: string | null
   serial: string
   status: string
   placement?: string

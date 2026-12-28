@@ -52,7 +52,7 @@ class InventoryService
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
             $query->where(function (Builder $query) use ($search) {
-                foreach (['code', 'name', 'serial', 'brand', 'assigned_to', 'location', 'department', 'category', 'processor', 'ram', 'storage', 'specs'] as $column) {
+                foreach (['code', 'name', 'serial', 'brand', 'assigned_to', 'location', 'department', 'category', 'processor', 'processor_type', 'gpu', 'gpu_type', 'ram', 'storage', 'specs'] as $column) {
                     $query->orWhere($column, 'like', '%'.$search.'%');
                 }
             });
@@ -93,8 +93,11 @@ class InventoryService
                     : $this->nextBarcode($data['category'], $data['purchase_date']),
                 'specs' => Asset::specSummary($data),
                 'processor' => $data['processor'] ?? null,
+                'processor_type' => $data['processor_type'] ?? null,
                 'ram' => $data['ram'] ?? null,
                 'storage' => $data['storage'] ?? null,
+                'gpu' => $data['gpu'] ?? null,
+                'gpu_type' => $data['gpu_type'] ?? null,
                 'placement' => $assigned ? 'assigned' : 'stock',
                 'status' => $data['status'] ?? ($assigned ? 'Dipakai' : 'Tersedia'),
                 'last_maintenance' => $data['purchase_date'],
@@ -127,10 +130,13 @@ class InventoryService
             } else {
                 $attributes['barcode'] = $submittedBarcode;
             }
-            if (array_key_exists('processor', $data) || array_key_exists('ram', $data) || array_key_exists('storage', $data) || array_key_exists('specs', $data)) {
+            if (array_key_exists('processor', $data) || array_key_exists('processor_type', $data) || array_key_exists('ram', $data) || array_key_exists('storage', $data) || array_key_exists('gpu', $data) || array_key_exists('gpu_type', $data) || array_key_exists('specs', $data)) {
                 $attributes['processor'] = $data['processor'] ?? null;
+                $attributes['processor_type'] = $data['processor_type'] ?? null;
                 $attributes['ram'] = $data['ram'] ?? null;
                 $attributes['storage'] = $data['storage'] ?? null;
+                $attributes['gpu'] = $data['gpu'] ?? null;
+                $attributes['gpu_type'] = $data['gpu_type'] ?? null;
                 $attributes['specs'] = Asset::specSummary($data, $asset->specs);
             }
             if (in_array($asset->placement, ['stock', 'assigned'], true)) {
@@ -180,8 +186,11 @@ class InventoryService
             'brand' => $data['brand'],
             'specs' => Asset::specSummary($data),
             'processor' => $data['processor'] ?? null,
+            'processor_type' => $data['processor_type'] ?? null,
             'ram' => $data['ram'] ?? null,
             'storage' => $data['storage'] ?? null,
+            'gpu' => $data['gpu'] ?? null,
+            'gpu_type' => $data['gpu_type'] ?? null,
             'serial' => $data['serial'],
             'status' => $data['status'] ?? ($assigned ? 'Dipakai' : 'Tersedia'),
             'condition' => $data['condition'] ?? 'Baik',

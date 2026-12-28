@@ -114,8 +114,8 @@ export function rupiahShort(value: number) {
   return rupiah.format(value)
 }
 
-export function assetSpecs(asset: { processor?: string | null, ram?: string | null, storage?: string | null, specs?: string | null }) {
-  const parts = [asset.processor, asset.ram, asset.storage].filter(Boolean)
+export function assetSpecs(asset: { processor?: string | null, processor_type?: string | null, gpu?: string | null, gpu_type?: string | null, ram?: string | null, storage?: string | null, specs?: string | null }) {
+  const parts = [asset.processor, asset.processor_type, asset.gpu, asset.gpu_type, asset.ram, asset.storage].filter(Boolean)
   return parts.length ? parts.join(', ') : (asset.specs || '-')
 }
 

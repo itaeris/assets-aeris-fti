@@ -26,9 +26,12 @@ class OperationsModulesTest extends TestCase
             'name' => 'Asus Zenbook 14',
             'category' => 'Laptop',
             'brand' => 'ASUS',
-            'processor' => 'Intel Core i5',
+            'processor' => 'Intel',
+            'processor_type' => 'Intel Core i5',
             'ram' => '16GB',
             'storage' => '512GB SSD',
+            'gpu' => 'NVIDIA',
+            'gpu_type' => 'NVIDIA GeForce RTX 4050',
             'serial' => 'ZB-001',
             'price' => 15000000,
             'status' => 'Tersedia',
@@ -38,10 +41,13 @@ class OperationsModulesTest extends TestCase
             'purchase_date' => now()->toDateString(),
         ])
             ->assertCreated()
-            ->assertJsonPath('processor', 'Intel Core i5')
+            ->assertJsonPath('processor', 'Intel')
+            ->assertJsonPath('processor_type', 'Intel Core i5')
             ->assertJsonPath('ram', '16GB')
             ->assertJsonPath('storage', '512GB SSD')
-            ->assertJsonPath('specs', 'Intel Core i5, 16GB, 512GB SSD')
+            ->assertJsonPath('gpu', 'NVIDIA')
+            ->assertJsonPath('gpu_type', 'NVIDIA GeForce RTX 4050')
+            ->assertJsonPath('specs', 'Intel, Intel Core i5, NVIDIA, NVIDIA GeForce RTX 4050, 16GB, 512GB SSD')
             ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->format('Ymd'));
     }
 

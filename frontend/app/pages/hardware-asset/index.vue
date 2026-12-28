@@ -7,7 +7,7 @@ const { confirmDelete } = useConfirmDelete()
 const search = ref('')
 const editing = ref<Asset | null>(null)
 const barcodeAsset = ref<Asset | null>(null)
-const form = reactive({ assigned_to: '', department: 'IT', location: '', condition: 'Baik', processor: '', ram: '', storage: '', barcode: '' })
+const form = reactive({ assigned_to: '', department: 'IT', location: '', condition: 'Baik', processor: '', processor_type: '', ram: '', storage: '', gpu: '', gpu_type: '', barcode: '' })
 const barcode = ref('')
 
 const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/hardware-assets`, {
@@ -25,8 +25,11 @@ function startEdit(asset: Asset) {
     location: asset.location,
     condition: asset.condition,
     processor: asset.processor ?? '',
+    processor_type: asset.processor_type ?? '',
     ram: asset.ram ?? '',
     storage: asset.storage ?? '',
+    gpu: asset.gpu ?? '',
+    gpu_type: asset.gpu_type ?? '',
     barcode: asset.barcode || asset.code
   })
 }
@@ -132,7 +135,10 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
           <UFormField label="Lokasi"><CreatableSelect v-model="form.location" :options="locationItems(form.location)" storage-key="asset-locations" placeholder="Pilih atau tambah lokasi" :clearable="false" /></UFormField>
           <UFormField label="Kondisi"><CreatableSelect v-model="form.condition" :options="conditions" storage-key="asset-conditions" placeholder="Pilih atau tambah kondisi" :clearable="false" /></UFormField>
           <UFormField label="Prosesor"><CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" /></UFormField>
+          <UFormField label="Tipe Prosesor"><SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" /></UFormField>
           <UFormField label="RAM"><CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" /></UFormField>
+          <UFormField label="GPU"><CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" placeholder="Pilih atau tambah GPU" /></UFormField>
+          <UFormField label="Tipe GPU"><SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" /></UFormField>
           <UFormField label="Storage" class="sm:col-span-2"><UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" /></UFormField>
           <UFormField label="Barcode" class="sm:col-span-2"><UInput v-model="form.barcode" class="w-full font-mono" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">

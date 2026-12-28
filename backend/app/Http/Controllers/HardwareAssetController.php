@@ -62,9 +62,12 @@ class HardwareAssetController extends Controller
             'department' => ['required', 'string', 'max:64'],
             'location' => ['required', 'string', 'max:120'],
             'condition' => ['required', 'string', 'max:64'],
-            'processor' => ['nullable', 'string', 'max:120'],
+            'processor' => ['nullable', 'string', 'max:64'],
+            'processor_type' => ['nullable', 'string', 'max:120'],
             'ram' => ['nullable', 'string', 'max:64'],
             'storage' => ['nullable', 'string', 'max:64'],
+            'gpu' => ['nullable', 'string', 'max:64'],
+            'gpu_type' => ['nullable', 'string', 'max:120'],
             'barcode' => ['nullable', 'string', 'max:64', Rule::unique('assets', 'barcode')->ignore($asset)],
         ]);
 

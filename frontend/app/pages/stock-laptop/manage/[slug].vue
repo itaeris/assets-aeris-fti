@@ -24,8 +24,11 @@ const form = reactive({
   category: 'Laptop',
   brand: '',
   processor: '',
+  processor_type: '',
   ram: '',
   storage: '',
+  gpu: '',
+  gpu_type: '',
   barcode: '',
   serial: '',
   price: '',
@@ -46,8 +49,11 @@ watch(asset, (value) => {
     category: value.category,
     brand: value.brand,
     processor: value.processor ?? '',
+    processor_type: value.processor_type ?? '',
     ram: value.ram ?? '',
     storage: value.storage ?? '',
+    gpu: value.gpu ?? '',
+    gpu_type: value.gpu_type ?? '',
     barcode: value.barcode || value.code,
     serial: value.serial,
     price: value.price,
@@ -78,8 +84,11 @@ async function save() {
         status: form.assigned_to ? 'Dipakai' : form.status,
         warranty_end: form.warranty_end || null,
         processor: form.processor || null,
+        processor_type: form.processor_type || null,
         ram: form.ram || null,
         storage: form.storage || null,
+        gpu: form.gpu || null,
+        gpu_type: form.gpu_type || null,
         barcode: form.barcode || null
       }
     })
@@ -138,10 +147,19 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Prosesor">
           <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" placeholder="Pilih atau tambah prosesor" />
         </UFormField>
+        <UFormField label="Tipe Prosesor">
+          <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
+        </UFormField>
         <UFormField label="RAM">
           <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
         </UFormField>
-        <UFormField label="Storage" class="sm:col-span-2">
+        <UFormField label="GPU">
+          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" placeholder="Pilih atau tambah GPU" />
+        </UFormField>
+        <UFormField label="Tipe GPU">
+          <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
+        </UFormField>
+        <UFormField label="Storage">
           <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
         </UFormField>
         <UFormField label="Barcode">

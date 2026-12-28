@@ -71,8 +71,11 @@ async function assign() {
         brand: asset.value.brand,
         specs: asset.value.specs || null,
         processor: asset.value.processor || null,
+        processor_type: asset.value.processor_type || null,
         ram: asset.value.ram || null,
         storage: asset.value.storage || null,
+        gpu: asset.value.gpu || null,
+        gpu_type: asset.value.gpu_type || null,
         barcode: asset.value.barcode || null,
         serial: asset.value.serial,
         price: asset.value.price,
@@ -133,6 +136,9 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <CopyField label="Merek" :value="asset.brand" />
         <CopyField label="Barcode" :value="labelCode" mono />
         <CopyField label="Prosesor" :value="asset.processor" />
+        <CopyField label="Tipe Prosesor" :value="asset.processor_type" />
+        <CopyField label="GPU" :value="asset.gpu" />
+        <CopyField label="Tipe GPU" :value="asset.gpu_type" />
         <CopyField label="RAM" :value="asset.ram" />
         <CopyField label="Storage" :value="asset.storage" />
         <CopyField label="Spesifikasi" :value="assetSpecs(asset)" />
