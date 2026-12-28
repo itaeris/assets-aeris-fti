@@ -25,6 +25,7 @@ const form = reactive({
   spec: '',
   quantity: 1,
   location: 'Warehouse',
+  assigned_to: '',
   purchase_date: '',
   notes: ''
 })
@@ -38,6 +39,7 @@ watch(part, (value) => {
     spec: value.spec ?? '',
     quantity: value.quantity,
     location: value.location || 'Warehouse',
+    assigned_to: value.assigned_to ?? '',
     purchase_date: value.purchase_date ?? '',
     notes: value.notes ?? ''
   })
@@ -50,7 +52,7 @@ async function save() {
   try {
     await apiFetch(`${config.public.apiBase}/parts/${part.value.id}`, {
       method: 'PUT',
-      body: form
+      body: { ...form, assigned_to: form.assigned_to || null }
     })
     await syncImages('parts', part.value.id, imageFiles.value, removedImages.value)
     refresh()
@@ -112,6 +114,9 @@ useSeoMeta({ title: () => part.value ? `Edit ${part.value.name} · Space Asset` 
         </UFormField>
         <UFormField label="Tanggal beli" required>
           <AppDatePicker v-model="form.purchase_date" />
+        </UFormField>
+        <UFormField label="Pengguna" class="sm:col-span-2">
+          <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika belum di-assign" />
         </UFormField>
         <UFormField label="Catatan">
           <UInput v-model="form.notes" class="w-full" />

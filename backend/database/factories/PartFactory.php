@@ -21,6 +21,7 @@ class PartFactory extends Factory
             'spec' => fake()->optional()->sentence(3),
             'quantity' => 5,
             'location' => 'Warehouse',
+            'assigned_to' => null,
             'purchase_date' => now()->toDateString(),
             'notes' => null,
         ];

@@ -13,7 +13,7 @@ const location = ref('all')
 const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
 const open = ref(false)
 const today = new Date().toISOString().slice(0, 10)
-const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', purchase_date: today, notes: '' })
+const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
 
 const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
   lazy: true,
@@ -26,14 +26,14 @@ const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
 })
 
 function startCreate() {
-  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', purchase_date: today, notes: '' })
+  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
   imageFiles.value = []
   removedImages.value = []
   open.value = true
 }
 
 async function save() {
-  const saved = await send<Part>('/parts', { method: 'POST', body: form })
+  const saved = await send<Part>('/parts', { method: 'POST', body: { ...form, assigned_to: form.assigned_to || null } })
   await syncImages('parts', saved.id, imageFiles.value, removedImages.value)
   toast.add({ title: 'Part disimpan', color: 'success' })
   open.value = false
@@ -69,7 +69,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
         <p class="text-sm text-dimmed">{{ data?.data.length ?? 0 }} jenis part</p>
         <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
           <USelect v-model="location" :items="locationFilterItems" class="w-full sm:w-48" />
-          <UInput v-model="search" icon="i-lucide-search" placeholder="Cari part, serial, barcode..." class="w-full sm:w-72" />
+          <UInput v-model="search" icon="i-lucide-search" placeholder="Cari part, serial, barcode, user..." class="w-full sm:w-72" />
         </div>
       </div>
       <div class="overflow-x-auto">
@@ -83,12 +83,13 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
               <th class="px-4 py-3.5 font-semibold">Spesifikasi</th>
               <th class="px-4 py-3.5 font-semibold">Qty</th>
               <th class="px-4 py-3.5 font-semibold">Lokasi</th>
+              <th class="px-4 py-3.5 font-semibold">Pengguna</th>
               <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Belum ada part.</td>
+              <td colspan="9" class="px-4 py-12 text-center text-dimmed">Belum ada part.</td>
             </tr>
             <tr
               v-for="part in data?.data"
@@ -111,6 +112,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
               <td class="px-4 py-3 text-muted">{{ part.spec || '-' }}</td>
               <td class="px-4 py-3 font-medium">{{ part.quantity }}</td>
               <td class="px-4 py-3">{{ part.location || '-' }}</td>
+              <td class="px-4 py-3">{{ part.assigned_to || 'Belum di-assign' }}</td>
               <td class="px-4 py-3" @click.stop>
                 <div class="flex items-center justify-end gap-3">
                   <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="partStockPath(part, 'preview')" />
@@ -134,6 +136,9 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.spec" class="w-full" /></UFormField>
           <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>
           <UFormField label="Tanggal beli" required><AppDatePicker v-model="form.purchase_date" /></UFormField>
+          <UFormField label="Pengguna" class="sm:col-span-2">
+            <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika belum di-assign" />
+          </UFormField>
           <UFormField label="Catatan" class="sm:col-span-2"><UInput v-model="form.notes" class="w-full" /></UFormField>
           <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" />
           <div class="flex justify-end gap-2 sm:col-span-2">

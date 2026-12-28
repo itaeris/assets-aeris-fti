@@ -203,6 +203,40 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('serial', 'HDD-2TB-001');
     }
 
+    public function test_part_can_be_assigned_to_a_user(): void
+    {
+        $this->postJson('/api/parts', [
+            'name' => 'Hardisk WD Passport 2TB',
+            'serial' => 'WX52A164L55P',
+            'category' => 'HDD',
+            'quantity' => 1,
+            'location' => 'Headquarter',
+            'assigned_to' => 'Aeris',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('assigned_to', 'Aeris');
+
+        $part = Part::query()->where('serial', 'WX52A164L55P')->firstOrFail();
+
+        $this->putJson("/api/parts/{$part->id}", [
+            'name' => $part->name,
+            'serial' => $part->serial,
+            'category' => $part->category,
+            'quantity' => $part->quantity,
+            'location' => $part->location,
+            'assigned_to' => null,
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertOk()
+            ->assertJsonPath('assigned_to', null);
+
+        $this->assertDatabaseHas('parts', [
+            'id' => $part->id,
+            'assigned_to' => null,
+        ]);
+    }
+
     public function test_warranty_repair_cost_is_zero(): void
     {
         $asset = Asset::factory()->assigned()->create([

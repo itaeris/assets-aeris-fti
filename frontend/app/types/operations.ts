@@ -22,6 +22,7 @@ export interface Part {
   spec: string | null
   quantity: number
   location: string | null
+  assigned_to: string | null
   purchase_date: string | null
   notes: string | null
   images?: { id: number, name: string, url: string }[]

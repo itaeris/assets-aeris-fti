@@ -25,7 +25,8 @@ class PartController extends Controller
                         ->orWhere('serial', 'like', "%{$search}%")
                         ->orWhere('barcode', 'like', "%{$search}%")
                         ->orWhere('category', 'like', "%{$search}%")
-                        ->orWhere('spec', 'like', "%{$search}%");
+                        ->orWhere('spec', 'like', "%{$search}%")
+                        ->orWhere('assigned_to', 'like', "%{$search}%");
                 });
             })
             ->when($location !== '', fn ($query) => $query->where('location', $location))
@@ -96,19 +97,24 @@ class PartController extends Controller
      */
     private function validated(Request $request, ?Part $part = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'serial' => ['required', 'string', 'max:64', Rule::unique('parts', 'serial')->ignore($part)],
             'category' => ['required', Rule::in(OperationsCatalog::PART_CATEGORIES)],
             'spec' => ['nullable', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:0'],
             'location' => ['nullable', Rule::in(AssetCatalog::LOCATIONS)],
+            'assigned_to' => ['nullable', 'string', 'max:120'],
             'purchase_date' => ['required', 'date', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:255'],
         ], [
             'purchase_date.required' => 'Tanggal beli wajib diisi.',
             'purchase_date.before_or_equal' => 'Tanggal beli tidak boleh di masa depan.',
         ]);
+
+        $data['assigned_to'] = filled($data['assigned_to'] ?? null) ? $data['assigned_to'] : null;
+
+        return $data;
     }
 
     /**

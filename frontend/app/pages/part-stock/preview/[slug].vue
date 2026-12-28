@@ -6,14 +6,24 @@ import { formatDate, partStockPath, serialFromPartSlug } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
+const toast = useToast()
+const { bump } = useInventory()
 const qrSvg = ref('')
+const assignOpen = ref(false)
+const assigning = ref(false)
+const assignError = ref('')
+const assignForm = reactive({
+  assigned_to: '',
+  location: 'Headquarter'
+})
 
-const { data: part, status, error } = useApiFetch<Part>(
+const { data: part, status, error, refresh } = useApiFetch<Part>(
   () => `${config.public.apiBase}/parts/${encodeURIComponent(serialFromPartSlug(String(route.params.slug)))}`,
   { lazy: true, server: false, watch: [() => route.params.slug] }
 )
 
 const labelCode = computed(() => part.value?.barcode || part.value?.serial || part.value?.code || '')
+const assignee = computed(() => part.value?.assigned_to || 'Belum di-assign')
 
 watch(part, async (value) => {
   if (!value) {
@@ -30,6 +40,50 @@ watch(part, async (value) => {
 
 function printLabel() {
   window.print()
+}
+
+function startAssign() {
+  if (!part.value) return
+  assignForm.assigned_to = part.value.assigned_to ?? ''
+  assignForm.location = part.value.location || 'Headquarter'
+  assignError.value = ''
+  assignOpen.value = true
+}
+
+async function assign() {
+  if (!part.value) return
+  if (!assignForm.assigned_to) {
+    assignError.value = 'Pilih user yang akan memakai part ini.'
+    return
+  }
+
+  assigning.value = true
+  assignError.value = ''
+  try {
+    await apiFetch(`${config.public.apiBase}/parts/${part.value.id}`, {
+      method: 'PUT',
+      body: {
+        name: part.value.name,
+        serial: part.value.serial,
+        category: part.value.category,
+        spec: part.value.spec || null,
+        quantity: part.value.quantity,
+        location: assignForm.location,
+        assigned_to: assignForm.assigned_to,
+        purchase_date: part.value.purchase_date,
+        notes: part.value.notes || null
+      }
+    })
+    bump()
+    toast.add({ title: `Part di-assign ke ${assignForm.assigned_to}`, color: 'success' })
+    assignOpen.value = false
+    await refresh()
+  } catch (err: unknown) {
+    const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
+    assignError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal assign part' : (data?.message || 'Gagal assign part')
+  } finally {
+    assigning.value = false
+  }
 }
 
 useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asset` : 'Preview part · Space Asset' })
@@ -70,6 +124,7 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
         <CopyField label="Spesifikasi" :value="part.spec" />
         <CopyField label="Qty" :value="part.quantity" />
         <CopyField label="Lokasi" :value="part.location" />
+        <CopyField label="Pengguna" :value="part.assigned_to || 'Belum di-assign'" />
         <CopyField label="Tanggal beli" :value="formatDate(part.purchase_date)" />
         <CopyField label="Catatan" :value="part.notes" wide />
       </dl>
@@ -79,11 +134,18 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
 
     <div class="grid gap-4 lg:grid-cols-2 lg:items-stretch">
       <UCard class="h-full">
-        <p class="text-xs text-dimmed">Stok</p>
-        <p class="mt-1 text-xl font-bold tracking-tight">{{ part.quantity }} tersedia</p>
+        <p class="text-xs text-dimmed">Assignment</p>
+        <p class="mt-1 text-xl font-bold tracking-tight">{{ assignee }}</p>
         <p class="mt-1 text-sm text-muted">
-          {{ part.location ? `Part ini disimpan di ${part.location}.` : 'Lokasi penyimpanan belum diisi.' }}
+          {{ part.assigned_to ? `Part ini dipakai oleh ${part.assigned_to}.` : 'Part ini masih di stok dan belum diberikan ke user.' }}
         </p>
+        <p class="mt-2 text-sm text-muted">{{ part.quantity }} tersedia{{ part.location ? ` · ${part.location}` : '' }}</p>
+        <UButton
+          class="mt-4"
+          icon="i-lucide-user-check"
+          :label="part.assigned_to ? 'Ganti user' : 'Assign ke user'"
+          @click="startAssign"
+        />
       </UCard>
 
       <UCard class="print:hidden">
@@ -112,6 +174,24 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
         </div>
       </UCard>
     </div>
+
+    <UModal v-model:open="assignOpen" title="Assign part ke user">
+      <template #body>
+        <form class="grid gap-4" @submit.prevent="assign">
+          <UFormField label="Pengguna" required>
+            <LarkUserSelect v-model="assignForm.assigned_to" placeholder="Pilih user dari Lark" />
+          </UFormField>
+          <UFormField label="Lokasi">
+            <USelect v-model="assignForm.location" :items="locationItems(assignForm.location)" class="w-full" />
+          </UFormField>
+          <p v-if="assignError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{{ assignError }}</p>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="outline" label="Batal" @click="assignOpen = false" />
+            <UButton type="submit" :loading="assigning" label="Assign" />
+          </div>
+        </form>
+      </template>
+    </UModal>
 
     <div id="niimbot-label-print" class="niimbot-label niimbot-print-only">
       <div class="niimbot-top">
