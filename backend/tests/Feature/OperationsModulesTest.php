@@ -570,6 +570,48 @@ class OperationsModulesTest extends TestCase
         $this->assertSame('stock', $asset->fresh()->placement);
     }
 
+    public function test_selected_trash_items_can_be_restored_or_permanently_deleted(): void
+    {
+        $keep = Asset::factory()->assigned()->create(['serial' => 'TRASH-KEEP-001']);
+        $restore = Asset::factory()->assigned()->create(['serial' => 'TRASH-RESTORE-001']);
+        $purge = Asset::factory()->assigned()->create(['serial' => 'TRASH-PURGE-001']);
+
+        $this->deleteJson("/api/hardware-assets/{$keep->id}")->assertOk();
+        $this->deleteJson("/api/hardware-assets/{$restore->id}")->assertOk();
+        $this->deleteJson("/api/hardware-assets/{$purge->id}")->assertOk();
+
+        $this->postJson('/api/trash/restore-many', [
+            'items' => [['type' => 'hardware', 'id' => $restore->id]],
+        ])->assertOk();
+
+        $this->postJson('/api/trash/force-delete', [
+            'items' => [['type' => 'hardware', 'id' => $purge->id]],
+        ])->assertOk();
+
+        $this->assertNull($restore->fresh()->deleted_at);
+        $this->assertDatabaseMissing('assets', ['id' => $purge->id]);
+        $this->assertSoftDeleted($keep);
+    }
+
+    public function test_empty_trash_permanently_deletes_trashed_items(): void
+    {
+        $asset = Asset::factory()->assigned()->create();
+        $subscription = Subscription::factory()->create();
+
+        $this->deleteJson("/api/hardware-assets/{$asset->id}")->assertOk();
+        $this->deleteJson("/api/subscriptions/{$subscription->id}")->assertOk();
+
+        $this->postJson('/api/trash/empty')
+            ->assertOk()
+            ->assertJsonPath('purged', 2);
+
+        $this->assertDatabaseMissing('assets', ['id' => $asset->id]);
+        $this->assertDatabaseMissing('subscriptions', ['id' => $subscription->id]);
+        $this->getJson('/api/trash')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
     public function test_deleted_hardware_can_be_restored_from_trash(): void
     {
         $asset = Asset::factory()->assigned()->create();

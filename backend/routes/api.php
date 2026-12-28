@@ -109,6 +109,9 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::delete('/handovers/{handover}', [HandoverController::class, 'destroy']);
 
         Route::get('/trash', [TrashController::class, 'index']);
+        Route::post('/trash/empty', [TrashController::class, 'empty']);
+        Route::post('/trash/restore-many', [TrashController::class, 'restoreMany']);
+        Route::post('/trash/force-delete', [TrashController::class, 'forceDeleteMany']);
         Route::get('/trash/{type}/{id}', [TrashController::class, 'show']);
         Route::post('/trash/restore', [TrashController::class, 'restore']);
     });

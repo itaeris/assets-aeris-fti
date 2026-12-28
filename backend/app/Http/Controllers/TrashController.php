@@ -30,4 +30,46 @@ class TrashController extends Controller
 
         return response()->json(['message' => 'Data dikembalikan.']);
     }
+
+    public function restoreMany(Request $request, OperationsService $operations)
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.type' => ['required', Rule::in(OperationsCatalog::TRASH_TYPES)],
+            'items.*.id' => ['required', 'integer'],
+        ]);
+
+        $restored = $operations->restoreTrashMany($data['items']);
+
+        return response()->json([
+            'message' => 'Data dikembalikan.',
+            'restored' => $restored,
+        ]);
+    }
+
+    public function forceDeleteMany(Request $request, OperationsService $operations)
+    {
+        $data = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.type' => ['required', Rule::in(OperationsCatalog::TRASH_TYPES)],
+            'items.*.id' => ['required', 'integer'],
+        ]);
+
+        $purged = $operations->forceDeleteTrashItems($data['items']);
+
+        return response()->json([
+            'message' => 'Data terpilih dihapus permanen.',
+            'purged' => $purged,
+        ]);
+    }
+
+    public function empty(OperationsService $operations)
+    {
+        $purged = $operations->emptyTrash();
+
+        return response()->json([
+            'message' => 'Trash Bin dikosongkan.',
+            'purged' => $purged,
+        ]);
+    }
 }

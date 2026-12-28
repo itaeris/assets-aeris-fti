@@ -566,7 +566,7 @@ class OperationsService
         ];
     }
 
-    public function restoreTrash(string $type, int $id): void
+    public function restoreTrash(string $type, int $id, bool $flush = true): void
     {
         $model = $this->trashModel($type)::onlyTrashed()->findOrFail($id);
         $model->restore();
@@ -578,19 +578,134 @@ class OperationsService
             }
         }
 
+        if ($flush) {
+            $this->inventory->flush();
+        }
+    }
+
+    /**
+     * @param  list<array{type: string, id: int}>  $items
+     */
+    public function restoreTrashMany(array $items): int
+    {
+        $restored = 0;
+
+        foreach ($items as $item) {
+            $this->restoreTrash($item['type'], (int) $item['id'], false);
+            $restored++;
+        }
+
         $this->inventory->flush();
+
+        return $restored;
+    }
+
+    /**
+     * @param  list<array{type: string, id: int}>  $items
+     */
+    public function forceDeleteTrashItems(array $items): int
+    {
+        return $this->forceDeleteTrash(null, $items);
+    }
+
+    public function emptyTrash(): int
+    {
+        return $this->forceDeleteTrash();
     }
 
     public function purgeExpiredTrash(): int
     {
-        $cutoff = now()->subDays(30);
-        $purged = 0;
+        return $this->forceDeleteTrash(now()->subDays(30));
+    }
 
-        foreach ([Asset::class, Part::class, PartInstallation::class, Subscription::class, Repair::class, Handover::class, Rental::class] as $class) {
-            $purged += $class::onlyTrashed()->where('deleted_at', '<', $cutoff)->forceDelete();
-        }
+    /**
+     * @param  list<array{type: string, id: int}>|null  $selected
+     */
+    private function forceDeleteTrash(?\DateTimeInterface $cutoff = null, ?array $selected = null): int
+    {
+        return DB::transaction(function () use ($cutoff, $selected) {
+            $media = app(MediaStorage::class);
+            $selectedIds = $this->selectedTrashIds($selected);
+            $assets = Asset::onlyTrashed()
+                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['assets']))
+                ->with('images')
+                ->get();
+            $parts = Part::onlyTrashed()
+                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['parts']))
+                ->with('images')
+                ->get();
+            $subscriptions = Subscription::onlyTrashed()
+                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['subscriptions']))
+                ->with('payments')
+                ->get();
 
-        return $purged;
+            $assetIds = $assets->pluck('id');
+            $partIds = $parts->pluck('id');
+            $purged = 0;
+
+            foreach ($assets as $asset) {
+                foreach ($asset->images as $image) {
+                    $media->deleteAssetImage($image);
+                }
+            }
+
+            foreach ($parts as $part) {
+                foreach ($part->images as $image) {
+                    $media->deletePartImage($image);
+                }
+            }
+
+            foreach ($subscriptions as $subscription) {
+                foreach ($subscription->payments as $payment) {
+                    $media->deleteInvoice($payment);
+                }
+            }
+
+            $purged += PartInstallation::withTrashed()
+                ->where(function ($query) use ($assetIds, $partIds, $cutoff, $selected, $selectedIds) {
+                    $query->whereIn('asset_id', $assetIds)
+                        ->orWhereIn('part_id', $partIds)
+                        ->orWhere(function ($query) use ($cutoff, $selected, $selectedIds) {
+                            $query->whereNotNull('deleted_at')
+                                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['part_history']));
+                        });
+                })
+                ->forceDelete();
+
+            foreach ([Repair::class => 'repair', Handover::class => 'handover', Rental::class => 'rental'] as $class => $type) {
+                $purged += $class::withTrashed()
+                    ->where(function ($query) use ($assetIds, $cutoff, $selected, $selectedIds, $type) {
+                        $query->whereIn('asset_id', $assetIds)
+                            ->orWhere(function ($query) use ($cutoff, $selected, $selectedIds, $type) {
+                                $query->whereNotNull('deleted_at')
+                                    ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                                    ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds[$type]));
+                            });
+                    })
+                    ->forceDelete();
+            }
+
+            $purged += Asset::onlyTrashed()
+                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['assets']))
+                ->forceDelete();
+            $purged += Part::onlyTrashed()
+                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['parts']))
+                ->forceDelete();
+            $purged += Subscription::onlyTrashed()
+                ->when($cutoff, fn ($query) => $query->where('deleted_at', '<', $cutoff))
+                ->when($selected !== null, fn ($query) => $query->whereIn('id', $selectedIds['subscriptions']))
+                ->forceDelete();
+
+            $this->inventory->flush();
+
+            return $purged;
+        });
     }
 
     public function nextPartCode(): string
@@ -852,6 +967,39 @@ class OperationsService
         }
 
         return [];
+    }
+
+    /**
+     * @param  list<array{type: string, id: int}>|null  $selected
+     * @return array{assets: list<int>, parts: list<int>, subscriptions: list<int>, part_history: list<int>, repair: list<int>, handover: list<int>, rental: list<int>}
+     */
+    private function selectedTrashIds(?array $selected): array
+    {
+        $ids = [
+            'assets' => [],
+            'parts' => [],
+            'subscriptions' => [],
+            'part_history' => [],
+            'repair' => [],
+            'handover' => [],
+            'rental' => [],
+        ];
+
+        foreach ($selected ?? [] as $item) {
+            $id = (int) $item['id'];
+            match ($item['type']) {
+                'hardware', 'stock' => $ids['assets'][] = $id,
+                'part' => $ids['parts'][] = $id,
+                'subscription' => $ids['subscriptions'][] = $id,
+                'part_history' => $ids['part_history'][] = $id,
+                'repair' => $ids['repair'][] = $id,
+                'handover' => $ids['handover'][] = $id,
+                'rental' => $ids['rental'][] = $id,
+                default => null,
+            };
+        }
+
+        return $ids;
     }
 
     private function trashModel(string $type): string
