@@ -2,7 +2,7 @@
 import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
 import type { Repair } from '~/types/operations'
-import { barcodeFromStockSlug, formatDate, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
+import { barcodeFromStockSlug, formatDate, hardwareAssetPath, repairStatusLabel, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -26,12 +26,6 @@ const { data: repairs, refresh: refreshRepairs } = useApiFetch<{ data: Repair[] 
 watch(() => asset.value?.id, (id) => {
   if (id) refreshRepairs()
 }, { immediate: true })
-
-function repairStatusLabel(value: string) {
-  if (value === 'completed') return 'Selesai'
-  if (value === 'unrepairable') return 'Tidak bisa diperbaiki'
-  return 'Dalam proses'
-}
 
 const saving = ref(false)
 const formError = ref('')
@@ -227,6 +221,8 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         </div>
       </form>
     </UCard>
+
+    <AssignedParts :parts="asset.assigned_parts" :assignee="asset.assigned_to" />
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="border-b border-default px-4 py-3">

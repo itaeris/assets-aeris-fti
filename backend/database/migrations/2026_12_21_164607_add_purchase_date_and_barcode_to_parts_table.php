@@ -26,7 +26,7 @@ return new class extends Migration
 
                 $part->forceFill([
                     'purchase_date' => $purchaseDate,
-                    'barcode' => $inventory->nextPartBarcode($purchaseDate, $part->id),
+                    'barcode' => $inventory->nextPartBarcode($part->category, $purchaseDate, $part->id),
                 ])->save();
             });
     }

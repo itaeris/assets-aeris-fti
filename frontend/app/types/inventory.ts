@@ -46,6 +46,17 @@ export interface Asset {
   activities?: Activity[]
   holders?: AssetHolder[]
   images?: { id: number, name: string, url: string }[]
+  assigned_parts?: {
+    id: number
+    code: string
+    name: string
+    serial: string | null
+    barcode: string | null
+    category: string
+    spec: string | null
+    quantity: number
+    images?: { id: number, name: string, url: string }[]
+  }[]
 }
 
 export interface AssetPayload {

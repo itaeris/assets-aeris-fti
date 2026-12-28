@@ -235,9 +235,9 @@ class InventoryService
         return $candidate;
     }
 
-    public function nextPartBarcode(string $purchaseDate, ?int $ignoreId = null): string
+    public function nextPartBarcode(string $category, string $purchaseDate, ?int $ignoreId = null): string
     {
-        $base = 'IT-AERIS-PART-'.Carbon::parse($purchaseDate)->format('Ymd');
+        $base = AssetCatalog::partBarcodeBase($category, $purchaseDate);
         $candidate = $base;
         $suffix = 2;
 

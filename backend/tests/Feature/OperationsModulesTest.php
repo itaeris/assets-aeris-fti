@@ -261,9 +261,9 @@ class OperationsModulesTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('serial', 'HDD-2TB-001')
-            ->assertJsonPath('barcode', 'IT-AERIS-PART-20230509');
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-HDD-20230509');
 
-        $this->getJson('/api/parts/IT-AERIS-PART-20230509')
+        $this->getJson('/api/parts/IT-AERIS-PART-HDD-20230509')
             ->assertOk()
             ->assertJsonPath('name', 'Hardisk 2TB')
             ->assertJsonPath('serial', 'HDD-2TB-001');
@@ -280,7 +280,82 @@ class OperationsModulesTest extends TestCase
             'purchase_date' => '2026-12-21',
         ])
             ->assertCreated()
-            ->assertJsonPath('category', 'Webcam');
+            ->assertJsonPath('category', 'Webcam')
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-WEBCAM-20261221');
+    }
+
+    public function test_part_barcode_includes_category_and_stays_unique_on_the_same_date(): void
+    {
+        $this->postJson('/api/parts', [
+            'name' => 'SSD Samsung 1TB',
+            'serial' => 'SSD-001',
+            'category' => 'SSD',
+            'quantity' => 1,
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-SSD-20261221');
+
+        $this->postJson('/api/parts', [
+            'name' => 'SSD Samsung 2TB',
+            'serial' => 'SSD-002',
+            'category' => 'SSD',
+            'quantity' => 1,
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-SSD-20261221-2');
+
+        $hdd = $this->postJson('/api/parts', [
+            'name' => 'Hardisk WD 2TB',
+            'serial' => 'HDD-002',
+            'category' => 'HDD',
+            'quantity' => 1,
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-HDD-20261221')
+            ->json();
+
+        $this->putJson('/api/parts/'.$hdd['id'], [
+            'name' => 'Hardisk WD 2TB',
+            'serial' => 'HDD-002',
+            'category' => 'SSD',
+            'quantity' => 1,
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertOk()
+            ->assertJsonPath('barcode', 'IT-AERIS-PART-SSD-20261221-3');
+    }
+
+    public function test_hardware_preview_includes_parts_assigned_to_the_same_user(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'assigned_to' => 'Dwiki Arlian Maulana',
+            'barcode' => 'IT-AERIS-LP-20260818',
+        ]);
+        $part = Part::factory()->create([
+            'name' => 'Hardisk WD Passport 2TB',
+            'category' => 'HDD',
+            'assigned_to' => 'Dwiki Arlian Maulana',
+            'barcode' => 'IT-AERIS-PART-HDD-20261221',
+        ]);
+        Part::factory()->create([
+            'name' => 'SSD Cadangan',
+            'category' => 'SSD',
+            'assigned_to' => 'User Lain',
+        ]);
+
+        $this->getJson('/api/hardware-assets/'.$asset->barcode)
+            ->assertOk()
+            ->assertJsonPath('assigned_parts.0.id', $part->id)
+            ->assertJsonPath('assigned_parts.0.name', 'Hardisk WD Passport 2TB')
+            ->assertJsonPath('assigned_parts.0.barcode', 'IT-AERIS-PART-HDD-20261221')
+            ->assertJsonCount(1, 'assigned_parts');
     }
 
     public function test_part_can_be_assigned_to_a_user(): void
@@ -386,6 +461,46 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('vendor', 'Dokter Laptop')
             ->assertJsonPath('cost', 175000)
             ->assertJsonPath('notes', 'Keyboard dan touchpad macet');
+    }
+
+    public function test_custom_repair_status_is_stored_and_listed_as_open(): void
+    {
+        $asset = Asset::factory()->assigned()->create();
+
+        $this->postJson('/api/repairs', [
+            'asset_id' => $asset->id,
+            'vendor' => 'Servis Jaya',
+            'started_on' => now()->toDateString(),
+            'status' => 'Menunggu sparepart',
+            'notes' => 'Layar berkedip',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('status', 'Menunggu sparepart');
+
+        $this->assertDatabaseHas('repairs', [
+            'asset_id' => $asset->id,
+            'status' => 'Menunggu sparepart',
+        ]);
+        $this->assertSame('Perbaikan', $asset->fresh()->status);
+
+        $this->getJson('/api/repairs?scope=open')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', 'Menunggu sparepart');
+    }
+
+    public function test_repair_rejects_completed_status_on_create(): void
+    {
+        $asset = Asset::factory()->assigned()->create();
+
+        $this->postJson('/api/repairs', [
+            'asset_id' => $asset->id,
+            'vendor' => 'Servis Jaya',
+            'started_on' => now()->toDateString(),
+            'status' => 'completed',
+            'notes' => 'Layar berkedip',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
     }
 
     public function test_repair_requires_damage_notes(): void

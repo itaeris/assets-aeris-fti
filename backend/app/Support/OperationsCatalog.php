@@ -20,6 +20,11 @@ class OperationsCatalog
 
     public const REPAIR_STATUSES = ['in_progress', 'unrepairable', 'completed'];
 
+    public static function isUnrepairableStatus(?string $status): bool
+    {
+        return in_array($status, ['unrepairable', 'Tidak bisa diperbaiki'], true);
+    }
+
     public const HANDOVER_REASONS = ['resign', 'other'];
 
     public const TRASH_TYPES = ['hardware', 'stock', 'part', 'subscription', 'repair', 'handover', 'rental', 'part_history'];

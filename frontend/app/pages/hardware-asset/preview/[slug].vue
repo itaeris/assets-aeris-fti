@@ -101,6 +101,8 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
 
     <ImageGallery :images="asset.images" kind="assets" :owner-id="asset.id" />
 
+    <AssignedParts :parts="asset.assigned_parts" :assignee="asset.assigned_to" />
+
     <div class="grid gap-4 lg:grid-cols-2 lg:items-stretch">
       <UCard class="h-full">
         <p class="text-xs text-dimmed">Assignment</p>

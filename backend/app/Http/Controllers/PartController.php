@@ -61,7 +61,7 @@ class PartController extends Controller
         $part = Part::query()->create([
             ...$data,
             'code' => $operations->nextPartCode(),
-            'barcode' => $inventory->nextPartBarcode($data['purchase_date']),
+            'barcode' => $inventory->nextPartBarcode($data['category'], $data['purchase_date']),
         ]);
 
         $inventory->flush();
@@ -73,8 +73,8 @@ class PartController extends Controller
     {
         $data = $this->validated($request, $part);
 
-        if ($part->purchase_date?->toDateString() !== $data['purchase_date']) {
-            $data['barcode'] = $inventory->nextPartBarcode($data['purchase_date'], $part->id);
+        if ($part->purchase_date?->toDateString() !== $data['purchase_date'] || $part->category !== $data['category']) {
+            $data['barcode'] = $inventory->nextPartBarcode($data['category'], $data['purchase_date'], $part->id);
         }
 
         $part->update($data);

@@ -133,6 +133,13 @@ function specPart(label: string, value?: string | null) {
   return value ? `${label} ${value}` : ''
 }
 
+export function repairStatusLabel(value: string | null | undefined) {
+  if (value === 'completed') return 'Selesai'
+  if (value === 'unrepairable' || value === 'Tidak bisa diperbaiki') return 'Tidak bisa diperbaiki'
+  if (!value || value === 'in_progress') return 'Dalam proses'
+  return value
+}
+
 export function formatDate(iso: string | null | undefined) {
   if (!iso) return '-'
   const date = iso.includes('T') ? new Date(iso) : new Date(`${iso}T00:00:00`)

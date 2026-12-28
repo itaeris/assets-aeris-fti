@@ -52,4 +52,17 @@ class AssetCatalog
     {
         return 'IT-AERIS-'.self::barcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
     }
+
+    public static function partBarcodeType(string $category): string
+    {
+        $type = strtoupper((string) preg_replace('/[^A-Za-z0-9]+/', '-', trim($category)));
+        $type = trim($type, '-');
+
+        return $type !== '' ? substr($type, 0, 32) : 'PART';
+    }
+
+    public static function partBarcodeBase(string $category, string $purchaseDate): string
+    {
+        return 'IT-AERIS-PART-'.self::partBarcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
+    }
 }

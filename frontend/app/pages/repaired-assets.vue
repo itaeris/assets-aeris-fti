@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Asset, Page } from '~/types/inventory'
 import type { Repair } from '~/types/operations'
-import { formatDate, rupiah } from '~/utils/format'
+import { formatDate, repairStatusLabel, rupiah } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
@@ -13,7 +13,7 @@ const form = reactive({
   started_on: new Date().toISOString().slice(0, 10),
   estimated_done_on: '',
   cost: '' as number | string,
-  status: 'in_progress',
+  status: 'Dalam proses',
   notes: ''
 })
 const draft = useFormDraft('repair-create-draft', form, () => open.value)
@@ -25,7 +25,7 @@ function startCreate() {
     form.started_on = new Date().toISOString().slice(0, 10)
     form.estimated_done_on = ''
     form.cost = ''
-    form.status = 'in_progress'
+    form.status = 'Dalam proses'
     form.notes = ''
   }
   open.value = true
@@ -105,7 +105,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
             <tr v-for="row in data?.data" :key="row.id" class="border-b border-default last:border-0">
               <td class="px-4 py-3">
                 <div class="font-medium">{{ row.asset.name }}</div>
-                <div class="text-xs text-dimmed">{{ row.status === 'unrepairable' ? 'Tidak bisa diperbaiki' : 'Dalam proses' }}</div>
+                <div class="text-xs text-dimmed">{{ repairStatusLabel(row.status) }}</div>
               </td>
               <td class="px-4 py-3">{{ row.vendor }}</td>
               <td class="px-4 py-3">{{ formatDate(row.started_on) }}</td>
@@ -140,7 +140,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
           <UFormField label="Vendor" required><UInput v-model="form.vendor" class="w-full" /></UFormField>
           <UFormField label="Tanggal mulai"><AppDatePicker v-model="form.started_on" /></UFormField>
           <UFormField label="Perkiraan selesai"><AppDatePicker v-model="form.estimated_done_on" clearable /></UFormField>
-          <UFormField label="Status"><USelect v-model="form.status" :items="[{ label: 'Dalam proses', value: 'in_progress' }, { label: 'Tidak bisa diperbaiki', value: 'unrepairable' }]" class="w-full" /></UFormField>
+          <UFormField label="Status"><CreatableSelect v-model="form.status" :options="repairStatuses" storage-key="repair-statuses" placeholder="Pilih atau tambah status" :clearable="false" deletable /></UFormField>
           <UFormField label="Estimasi biaya"><MoneyInput v-model="form.cost" placeholder="Ketik biaya" /></UFormField>
           <UFormField label="Catatan kerusakan" required>
             <UTextarea v-model="form.notes" :rows="3" class="w-full" placeholder="Jelaskan kerusakan perangkat" />

@@ -68,7 +68,7 @@ class CurrentDataSeeder extends Seeder
             'code' => 'PRT-0001',
             'name' => 'Hardisk WD Passport 2TB',
             'serial' => 'WX52A164L55P',
-            'barcode' => 'IT-AERIS-PART-20261221',
+            'barcode' => 'IT-AERIS-PART-HDD-20261221',
             'category' => 'HDD',
             'spec' => 'Hardisk WD Passport 2TB',
             'quantity' => 1,

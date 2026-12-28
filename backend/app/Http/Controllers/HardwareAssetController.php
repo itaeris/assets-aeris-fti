@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\AssetResource;
 use App\Models\Asset;
+use App\Models\Part;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
-use App\Support\AssetCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -52,7 +52,15 @@ class HardwareAssetController extends Controller
             })
             ->firstOrFail();
 
-        return new AssetResource($asset->load(['activities', 'images']));
+        $asset->load(['activities', 'images']);
+        $asset->setRelation(
+            'assignedParts',
+            filled($asset->assigned_to)
+                ? Part::query()->with('images')->where('assigned_to', $asset->assigned_to)->orderBy('name')->get()
+                : collect()
+        );
+
+        return new AssetResource($asset);
     }
 
     public function update(Request $request, Asset $asset, OperationsService $operations)

@@ -12,6 +12,7 @@ use App\Models\Repair;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionReminder;
+use App\Support\OperationsCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -33,7 +34,7 @@ class OperationsService
         $stock = Asset::query()->where('placement', 'stock')->count();
         $partStock = (int) Part::query()->sum('quantity');
         $subscriptions = Subscription::query()->where('status', '!=', 'discontinued')->count();
-        $repairs = Repair::query()->whereIn('status', ['in_progress', 'unrepairable'])->count();
+        $repairs = Repair::query()->where('status', '!=', 'completed')->count();
 
         $partsByCategory = Part::query()
             ->selectRaw('category, sum(quantity) as total')
@@ -221,14 +222,14 @@ class OperationsService
                 ...$data,
                 'warranty_covered' => $warranty,
                 'cost' => $warranty ? 0 : (int) ($data['cost'] ?? 0),
-                'status' => $data['status'] ?? 'in_progress',
+                'status' => filled($data['status'] ?? null) ? $data['status'] : 'in_progress',
                 'previous_placement' => $asset->placement,
                 'previous_status' => $asset->status,
             ]);
 
             $asset->update([
                 'placement' => 'repair',
-                'status' => ($data['status'] ?? 'in_progress') === 'unrepairable' ? 'Rusak' : 'Perbaikan',
+                'status' => OperationsCatalog::isUnrepairableStatus($data['status'] ?? null) ? 'Rusak' : 'Perbaikan',
             ]);
 
             $this->record($asset, 'repair', "Dikirim ke {$repair->vendor} untuk perbaikan");

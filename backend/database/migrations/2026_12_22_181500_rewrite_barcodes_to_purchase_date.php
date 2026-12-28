@@ -28,6 +28,7 @@ return new class extends Migration
             ->each(function (Part $part) use ($inventory): void {
                 $part->forceFill([
                     'barcode' => $inventory->nextPartBarcode(
+                        $part->category,
                         $part->purchase_date?->toDateString() ?? now()->toDateString(),
                         $part->id,
                     ),

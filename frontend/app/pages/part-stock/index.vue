@@ -135,7 +135,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
           <UFormField label="Serial number" required class="sm:col-span-2"><UInput v-model="form.serial" required class="w-full font-mono" /></UFormField>
-          <UFormField label="Kategori"><CreatableSelect v-model="form.category" :options="partCategories" storage-key="part-categories" placeholder="Pilih atau tambah kategori" :clearable="false" /></UFormField>
+          <UFormField label="Kategori"><CreatableSelect v-model="form.category" :options="partCategories" storage-key="part-categories" placeholder="Pilih atau tambah kategori" :clearable="false" deletable /></UFormField>
           <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="0" class="w-full" /></UFormField>
           <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.spec" class="w-full" /></UFormField>
           <UFormField label="Lokasi"><USelect v-model="form.location" :items="locationItems(form.location)" class="w-full" /></UFormField>

@@ -19,7 +19,7 @@ class RepairController extends Controller
             ->with('asset:id,code,name,category,assigned_to,warranty_end,barcode')
             ->when($request->filled('asset_id'), fn ($query) => $query->where('asset_id', $request->integer('asset_id')))
             ->when($scope === 'completed', fn ($query) => $query->where('status', 'completed'))
-            ->when($scope === 'open', fn ($query) => $query->whereIn('status', ['in_progress', 'unrepairable']))
+            ->when($scope === 'open', fn ($query) => $query->where('status', '!=', 'completed'))
             ->orderByDesc($scope === 'completed' ? 'completed_on' : 'started_on')
             ->orderByDesc('id')
             ->get()
@@ -43,7 +43,7 @@ class RepairController extends Controller
             'started_on' => ['required', 'date'],
             'estimated_done_on' => ['nullable', 'date'],
             'cost' => ['nullable', 'integer', 'min:0'],
-            'status' => ['nullable', Rule::in(['in_progress', 'unrepairable'])],
+            'status' => ['nullable', 'string', 'max:64', Rule::notIn(['completed'])],
             'notes' => ['required', 'string', 'max:255'],
         ], [
             'notes.required' => 'Catatan kerusakan wajib diisi.',

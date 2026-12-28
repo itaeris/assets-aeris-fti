@@ -55,6 +55,23 @@ class AssetResource extends JsonResource
                 'name' => $image->original_name,
                 'url' => '/assets/'.$this->id.'/images/'.$image->id,
             ])->values()),
+            'assigned_parts' => $this->whenLoaded('assignedParts', fn () => $this->assignedParts->map(fn ($part) => [
+                'id' => $part->id,
+                'code' => $part->code,
+                'name' => $part->name,
+                'serial' => $part->serial,
+                'barcode' => $part->barcode,
+                'category' => $part->category,
+                'spec' => $part->spec,
+                'quantity' => $part->quantity,
+                'images' => $part->relationLoaded('images')
+                    ? $part->images->map(fn ($image) => [
+                        'id' => $image->id,
+                        'name' => $image->original_name,
+                        'url' => '/parts/'.$part->id.'/images/'.$image->id,
+                    ])->values()
+                    : [],
+            ])->values()),
         ];
     }
 }

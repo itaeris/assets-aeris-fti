@@ -37,6 +37,7 @@ export const gpuOptions = ['NVIDIA', 'AMD', 'Intel']
 export const ramOptions = ['4GB', '8GB', '16GB', '32GB', '64GB']
 export const locations = ['Headquarter', 'Warehouse', 'Store & Area']
 export const handoverReasons = ['Resign', 'Lainnya']
+export const repairStatuses = ['Dalam proses', 'Tidak bisa diperbaiki']
 
 export function locationItems(current?: string | null) {
   if (current && !locations.includes(current)) return [current, ...locations]
