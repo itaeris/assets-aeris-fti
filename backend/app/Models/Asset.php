@@ -90,4 +90,85 @@ class Asset extends Model
 
         return implode(', ', $parts);
     }
+
+    /**
+     * @return list<array{order: int, name: string, department: string|null, assigned_on: string|null, returned_on: string|null, current: bool}>
+     */
+    public function holderHistory(): array
+    {
+        $activities = $this->relationLoaded('activities')
+            ? $this->activities->sortBy([['occurred_on', 'asc'], ['id', 'asc']])->values()
+            : $this->activities()->reorder()->orderBy('occurred_on')->orderBy('id')->get();
+
+        $holders = [];
+        $open = null;
+
+        foreach ($activities as $activity) {
+            if ($activity->type === 'assign') {
+                if ($open !== null) {
+                    $open['returned_on'] = $activity->occurred_on?->toDateString();
+                    $holders[] = $open;
+                }
+
+                [$name, $department] = $this->parseHolder($activity->text);
+                $open = [
+                    'order' => count($holders) + 1,
+                    'name' => $name,
+                    'department' => $department,
+                    'assigned_on' => $activity->occurred_on?->toDateString(),
+                    'returned_on' => null,
+                    'current' => false,
+                ];
+
+                continue;
+            }
+
+            if ($activity->type === 'return' && $open !== null) {
+                $open['returned_on'] = $activity->occurred_on?->toDateString();
+                $holders[] = $open;
+                $open = null;
+            }
+        }
+
+        if ($open !== null) {
+            $holders[] = $open;
+        }
+
+        if (filled($this->assigned_to)) {
+            $lastIndex = array_key_last($holders);
+            $last = $lastIndex === null ? null : $holders[$lastIndex];
+
+            if ($last === null || $last['returned_on'] !== null || $last['name'] !== $this->assigned_to) {
+                $holders[] = [
+                    'order' => count($holders) + 1,
+                    'name' => $this->assigned_to,
+                    'department' => $this->department,
+                    'assigned_on' => null,
+                    'returned_on' => null,
+                    'current' => true,
+                ];
+            } else {
+                $holders[$lastIndex]['current'] = true;
+                $holders[$lastIndex]['department'] ??= $this->department;
+            }
+        }
+
+        return $holders;
+    }
+
+    /**
+     * @return array{0: string, 1: string|null}
+     */
+    private function parseHolder(string $text): array
+    {
+        if (preg_match('/^Diserahkan ke (.+) \((.+)\)$/u', $text, $matches) === 1) {
+            return [$matches[1], $matches[2]];
+        }
+
+        if (preg_match('/^Dipinjam sementara oleh (.+)$/u', $text, $matches) === 1) {
+            return [$matches[1], null];
+        }
+
+        return [$text, null];
+    }
 }

@@ -108,6 +108,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <p class="mt-1 text-sm text-muted">
           {{ asset.assigned_to ? `Perangkat ini dipakai oleh ${asset.assigned_to} · ${asset.department}` : 'Perangkat ini belum diberikan ke user.' }}
         </p>
+        <AssignmentTree :holders="asset.holders" />
       </UCard>
 
       <UCard class="print:hidden">

@@ -158,6 +158,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <p class="mt-1 text-sm text-muted">
           {{ asset.assigned_to ? `Laptop ini dipakai oleh ${asset.assigned_to} · ${asset.department}` : 'Laptop ini masih di stok dan belum diberikan ke user.' }}
         </p>
+        <AssignmentTree :holders="asset.holders" />
         <UButton
           v-if="!asset.assigned_to"
           class="mt-4"

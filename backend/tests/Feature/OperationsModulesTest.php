@@ -384,6 +384,48 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('errors.notes.0', 'Catatan kerusakan wajib diisi.');
     }
 
+    public function test_asset_preview_lists_holders_in_hand_order(): void
+    {
+        $created = $this->postJson('/api/assets', [
+            'name' => 'Lenovo ThinkPad T14',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'serial' => 'HOLD-001',
+            'price' => 14000000,
+            'status' => 'Dipakai',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'assigned_to' => 'Sinta Lestari',
+            'location' => 'Headquarter',
+            'purchase_date' => now()->toDateString(),
+        ])->assertCreated();
+
+        $id = $created->json('id');
+
+        $this->putJson("/api/assets/{$id}", [
+            'name' => 'Lenovo ThinkPad T14',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'serial' => 'HOLD-001',
+            'price' => 14000000,
+            'status' => 'Dipakai',
+            'condition' => 'Baik',
+            'department' => 'Finance',
+            'assigned_to' => 'Budi Santoso',
+            'location' => 'Headquarter',
+            'purchase_date' => now()->toDateString(),
+        ])->assertOk();
+
+        $this->getJson("/api/assets/{$id}")
+            ->assertOk()
+            ->assertJsonPath('holders.0.order', 1)
+            ->assertJsonPath('holders.0.name', 'Sinta Lestari')
+            ->assertJsonPath('holders.0.current', false)
+            ->assertJsonPath('holders.1.order', 2)
+            ->assertJsonPath('holders.1.name', 'Budi Santoso')
+            ->assertJsonPath('holders.1.current', true);
+    }
+
     public function test_handover_accepts_a_custom_reason(): void
     {
         $asset = Asset::factory()->assigned()->create([

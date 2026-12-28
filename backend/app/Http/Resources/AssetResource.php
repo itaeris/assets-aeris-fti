@@ -49,6 +49,7 @@ class AssetResource extends JsonResource
                 'text' => $activity->text,
                 'occurred_on' => $activity->occurred_on?->toDateString(),
             ])->values()),
+            'holders' => $this->whenLoaded('activities', fn () => $this->holderHistory()),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'id' => $image->id,
                 'name' => $image->original_name,

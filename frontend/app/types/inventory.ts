@@ -4,6 +4,15 @@ export interface Activity {
   occurred_on: string
 }
 
+export interface AssetHolder {
+  order: number
+  name: string
+  department: string | null
+  assigned_on: string | null
+  returned_on: string | null
+  current: boolean
+}
+
 export interface Asset {
   id: number
   code: string
@@ -35,6 +44,7 @@ export interface Asset {
   book_value: number
   age_days: number
   activities?: Activity[]
+  holders?: AssetHolder[]
   images?: { id: number, name: string, url: string }[]
 }
 
