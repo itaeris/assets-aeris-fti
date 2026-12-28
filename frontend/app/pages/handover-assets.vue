@@ -13,6 +13,7 @@ const form = reactive({
   received_on: new Date().toISOString().slice(0, 10),
   notes: ''
 })
+const draft = useFormDraft('handover-create-draft', form, () => open.value)
 
 const { data, status } = useApiFetch<{
   data: Handover[]
@@ -35,6 +36,7 @@ async function save() {
   await send('/handovers', { method: 'POST', body: form })
   toast.add({ title: form.reason.trim().toLowerCase() === 'resign' ? 'Handover dicatat dan akun karyawan dinonaktifkan' : 'Handover dicatat', color: 'success' })
   open.value = false
+  draft.clear()
 }
 
 async function toStock(row: Handover) {
@@ -63,7 +65,7 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Handover Assets</h1>
         <p class="mt-1 text-sm text-muted">Serah terima pengembalian perangkat. Resign menonaktifkan akun dan mengembalikan aset lain milik karyawan.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Catat handover" @click="open = true" />
+      <UButton icon="i-lucide-plus" label="Catat handover" @click="draft.restore(); open = true" />
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -106,7 +108,7 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" title="Catat serah terima">
+    <UModal v-model:open="open" title="Catat serah terima" :dismissible="false">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Perangkat" required>

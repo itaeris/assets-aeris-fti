@@ -14,6 +14,7 @@ const form = reactive({
   due_on: new Date().toISOString().slice(0, 10),
   notes: ''
 })
+const draft = useFormDraft('rental-create-draft', form, () => open.value)
 const returnForm = reactive({
   returned_on: new Date().toISOString().slice(0, 10),
   condition_in: 'Baik',
@@ -35,6 +36,7 @@ async function save() {
   await send('/rentals', { method: 'POST', body: form })
   toast.add({ title: 'Laptop dipinjamkan dan keluar dari stok', color: 'success' })
   open.value = false
+  draft.clear()
 }
 
 async function giveBack() {
@@ -65,7 +67,7 @@ useSeoMeta({ title: 'Laptop Rental · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Laptop Rental</h1>
         <p class="mt-1 text-sm text-muted">Peminjaman sementara dari Stock Laptop. Bisa dikelola tim GA maupun IT.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Pinjamkan laptop" @click="open = true" />
+      <UButton icon="i-lucide-plus" label="Pinjamkan laptop" @click="draft.restore(); open = true" />
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -104,7 +106,7 @@ useSeoMeta({ title: 'Laptop Rental · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" title="Pinjamkan laptop dari stok">
+    <UModal v-model:open="open" title="Pinjamkan laptop dari stok" :dismissible="false">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Laptop tersedia" required>

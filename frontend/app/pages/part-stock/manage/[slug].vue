@@ -29,6 +29,7 @@ const form = reactive({
   purchase_date: '',
   notes: ''
 })
+const draft = useFormDraft(`part-edit-${String(route.params.slug)}`, form)
 
 watch(part, (value) => {
   if (!value) return
@@ -43,6 +44,7 @@ watch(part, (value) => {
     purchase_date: value.purchase_date ?? '',
     notes: value.notes ?? ''
   })
+  draft.restore()
 }, { immediate: true })
 
 async function save() {
@@ -56,6 +58,7 @@ async function save() {
     })
     await syncImages('parts', part.value.id, imageFiles.value, removedImages.value)
     refresh()
+    draft.clear()
     toast.add({ title: 'Part diperbarui', color: 'success' })
     await navigateTo('/part-stock')
   } catch (err: unknown) {

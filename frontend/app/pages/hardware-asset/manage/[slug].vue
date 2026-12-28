@@ -44,6 +44,7 @@ const form = reactive({
   storage: '',
   barcode: ''
 })
+const draft = useFormDraft(`hardware-edit-${String(route.params.slug)}`, form)
 
 watch(asset, async (value) => {
   if (!value) return
@@ -69,6 +70,7 @@ watch(asset, async (value) => {
     storage: value.storage ?? '',
     barcode: value.barcode || value.code
   })
+  draft.restore()
 }, { immediate: true })
 
 async function save() {
@@ -88,6 +90,7 @@ async function save() {
     })
     await syncImages('assets', asset.value.id, imageFiles.value, removedImages.value)
     bump()
+    draft.clear()
     toast.add({ title: 'Hardware diperbarui', color: 'success' })
     await navigateTo(hardwareAssetPath({ ...asset.value, barcode: form.barcode || asset.value.barcode }, 'preview'))
   } catch (err: unknown) {

@@ -32,6 +32,7 @@ function blankForm() {
 }
 
 const form = reactive(blankForm())
+const draft = useFormDraft('subscription-create-draft', form, () => open.value)
 const paymentMethods = [
   { label: 'CC', value: 'cc' },
   { label: 'VA', value: 'va' },
@@ -104,7 +105,7 @@ const hasTrackerRows = computed(() => subscriptions.value.some(row => row.cost_m
 const history = computed(() => (view.value === 'history' ? (data.value?.data as SubscriptionPayment[] | undefined) ?? [] : []))
 
 function startCreate() {
-  Object.assign(form, blankForm())
+  if (!draft.restore()) Object.assign(form, blankForm())
   open.value = true
 }
 
@@ -112,6 +113,7 @@ async function save() {
   await send('/subscriptions', { method: 'POST', body: { ...form, amount: parseMoney(form.amount, form.currency) } })
   toast.add({ title: 'Langganan ditambahkan dan pembayaran tercatat', color: 'success' })
   open.value = false
+  draft.clear()
 }
 
 function originalPeriodAmount(row: Subscription) {
@@ -362,7 +364,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" title="Tambah langganan">
+    <UModal v-model:open="open" title="Tambah langganan" :dismissible="false">
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>

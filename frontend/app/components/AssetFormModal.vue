@@ -39,33 +39,40 @@ function blank() {
 }
 
 const form = reactive(blank())
+const draft = useFormDraft('asset-create-draft', form, () => formOpen.value && !editing.value)
 
 watch(formOpen, (open) => {
   error.value = ''
-  imageFiles.value = []
-  removedImages.value = []
-  const asset = editing.value
   if (!open) return
-  Object.assign(form, asset
-    ? {
-        name: asset.name,
-        category: asset.category,
-        brand: asset.brand,
-        processor: asset.processor ?? '',
-        ram: asset.ram ?? '',
-        storage: asset.storage ?? '',
-        barcode: asset.barcode ?? '',
-        serial: asset.serial,
-        price: asset.price,
-        status: asset.status,
-        condition: asset.condition,
-        department: asset.department,
-        assigned_to: asset.assigned_to ?? '',
-        location: asset.location,
-        purchase_date: asset.purchase_date,
-        warranty_end: asset.warranty_end ?? ''
-      }
-    : blank())
+  const asset = editing.value
+  if (asset) {
+    imageFiles.value = []
+    removedImages.value = []
+    Object.assign(form, {
+      name: asset.name,
+      category: asset.category,
+      brand: asset.brand,
+      processor: asset.processor ?? '',
+      ram: asset.ram ?? '',
+      storage: asset.storage ?? '',
+      barcode: asset.barcode ?? '',
+      serial: asset.serial,
+      price: asset.price,
+      status: asset.status,
+      condition: asset.condition,
+      department: asset.department,
+      assigned_to: asset.assigned_to ?? '',
+      location: asset.location,
+      purchase_date: asset.purchase_date,
+      warranty_end: asset.warranty_end ?? ''
+    })
+    return
+  }
+  if (!draft.restore()) {
+    Object.assign(form, blank())
+    imageFiles.value = []
+    removedImages.value = []
+  }
 })
 
 const lists = computed(() => meta.value as Meta | null)
@@ -83,6 +90,9 @@ async function submit() {
     await syncImages('assets', saved.data?.id ?? saved.id ?? id!, imageFiles.value, removedImages.value)
     toast.add({ title: id ? 'Aset diperbarui' : 'Aset berhasil ditambahkan', color: 'success' })
     formOpen.value = false
+    if (!id) draft.clear()
+    Object.assign(form, blank())
+    imageFiles.value = []
     bump()
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
@@ -98,6 +108,7 @@ async function submit() {
     v-model:open="formOpen"
     :title="editing ? `Edit Aset ${editing.code}` : 'Tambah Aset'"
     :description="editing ? editing.name : 'Isi data perangkat keras baru'"
+    :dismissible="false"
     :ui="{ content: 'sm:max-w-3xl' }"
   >
     <template #body>

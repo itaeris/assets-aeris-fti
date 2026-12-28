@@ -45,6 +45,27 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->format('Ymd'));
     }
 
+    public function test_new_asset_code_skips_codes_held_by_trashed_assets(): void
+    {
+        $trashed = Asset::factory()->create(['code' => 'AST-0001', 'serial' => 'TRASH-CODE-001']);
+        $trashed->delete();
+
+        $this->postJson('/api/assets', [
+            'name' => 'Lenovo Ideapad Slim 5',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'serial' => 'LIVE-CODE-001',
+            'price' => 10362772,
+            'status' => 'Tersedia',
+            'condition' => 'Sangat Baik',
+            'department' => 'IT',
+            'location' => 'Headquarter',
+            'purchase_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('code', 'AST-0002');
+    }
+
     public function test_asset_accepts_custom_status_condition_department_and_location(): void
     {
         $this->postJson('/api/assets', [

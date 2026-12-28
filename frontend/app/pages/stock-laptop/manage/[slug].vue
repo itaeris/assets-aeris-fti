@@ -37,6 +37,7 @@ const form = reactive({
   purchase_date: '',
   warranty_end: ''
 })
+const draft = useFormDraft(`stock-laptop-edit-${String(route.params.slug)}`, form)
 
 watch(asset, (value) => {
   if (!value) return
@@ -58,6 +59,7 @@ watch(asset, (value) => {
     purchase_date: value.purchase_date,
     warranty_end: value.warranty_end ?? ''
   })
+  draft.restore()
 }, { immediate: true })
 
 const lists = computed(() => meta.value as Meta | null)
@@ -83,6 +85,7 @@ async function save() {
     })
     await syncImages('assets', asset.value.id, imageFiles.value, removedImages.value)
     bump()
+    draft.clear()
     toast.add({ title: 'Laptop diperbarui', color: 'success' })
     await navigateTo(form.assigned_to ? hardwareAssetPath({ ...asset.value, barcode: form.barcode || asset.value.barcode }, 'preview') : '/stock-laptop')
   } catch (err: unknown) {

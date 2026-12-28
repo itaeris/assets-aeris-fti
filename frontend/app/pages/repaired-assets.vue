@@ -16,15 +16,18 @@ const form = reactive({
   status: 'in_progress',
   notes: ''
 })
+const draft = useFormDraft('repair-create-draft', form, () => open.value)
 
 function startCreate() {
-  form.asset_id = undefined
-  form.vendor = ''
-  form.started_on = new Date().toISOString().slice(0, 10)
-  form.estimated_done_on = ''
-  form.cost = ''
-  form.status = 'in_progress'
-  form.notes = ''
+  if (!draft.restore()) {
+    form.asset_id = undefined
+    form.vendor = ''
+    form.started_on = new Date().toISOString().slice(0, 10)
+    form.estimated_done_on = ''
+    form.cost = ''
+    form.status = 'in_progress'
+    form.notes = ''
+  }
   open.value = true
 }
 const completeForm = reactive({
@@ -46,6 +49,7 @@ async function save() {
   await send('/repairs', { method: 'POST', body: { ...form, cost: Number(String(form.cost).replace(/\D/g, '')) || 0, notes: form.notes.trim(), estimated_done_on: form.estimated_done_on || null } })
   toast.add({ title: 'Perbaikan dicatat', color: 'success' })
   open.value = false
+  draft.clear()
 }
 
 async function complete() {
@@ -121,7 +125,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" title="Kirim perangkat ke servis">
+    <UModal v-model:open="open" title="Kirim perangkat ke servis" :dismissible="false">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Perangkat" required>

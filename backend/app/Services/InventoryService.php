@@ -19,8 +19,12 @@ class InventoryService
 
     public function flush(): void
     {
-        Cache::forget(self::DASHBOARD_KEY);
-        Cache::forget(self::META_KEY);
+        try {
+            Cache::forget(self::DASHBOARD_KEY);
+            Cache::forget(self::META_KEY);
+        } catch (\Throwable) {
+            // Saving assets must not fail just because cache is unavailable.
+        }
     }
 
     public function dashboard(): array
@@ -192,10 +196,15 @@ class InventoryService
 
     private function nextCode(): string
     {
-        $last = Asset::query()->lockForUpdate()->orderByDesc('id')->value('code');
+        $last = Asset::withTrashed()->lockForUpdate()->orderByDesc('id')->value('code');
         $number = $last ? ((int) substr($last, 4)) + 1 : 1;
 
-        return sprintf('AST-%04d', $number);
+        do {
+            $code = sprintf('AST-%04d', $number);
+            $number++;
+        } while (Asset::withTrashed()->where('code', $code)->exists());
+
+        return $code;
     }
 
     public function nextBarcode(string $category, string $purchaseDate, ?int $ignoreId = null): string

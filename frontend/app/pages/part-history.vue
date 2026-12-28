@@ -15,6 +15,7 @@ const form = reactive({
   installed_by: '',
   notes: ''
 })
+const draft = useFormDraft('part-history-draft', form, () => open.value)
 
 const { data, status } = useApiFetch<{ data: PartInstallation[] }>(`${apiBase}/part-installations`, { lazy: true, server: false, watch: [version] })
 const { data: parts } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, { lazy: true, server: false, watch: [version] })
@@ -29,12 +30,14 @@ const assetItems = computed(() => (assets.value?.data ?? [])
   })))
 
 function startCreate() {
-  form.part_id = undefined
-  form.asset_id = undefined
-  form.quantity = 1
-  form.installed_on = new Date().toISOString().slice(0, 10)
-  form.installed_by = user.value?.name ?? ''
-  form.notes = ''
+  if (!draft.restore()) {
+    form.part_id = undefined
+    form.asset_id = undefined
+    form.quantity = 1
+    form.installed_on = new Date().toISOString().slice(0, 10)
+    form.installed_by = user.value?.name ?? ''
+    form.notes = ''
+  }
   open.value = true
 }
 
@@ -42,6 +45,7 @@ async function save() {
   await send('/part-installations', { method: 'POST', body: { ...form, part_id: form.part_id || null } })
   toast.add({ title: 'Pemasangan dicatat', color: 'success' })
   open.value = false
+  draft.clear()
 }
 
 async function remove(row: PartInstallation) {
@@ -109,7 +113,7 @@ useSeoMeta({ title: 'Part History · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" title="Catat pemasangan part">
+    <UModal v-model:open="open" title="Catat pemasangan part" :dismissible="false">
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Part">

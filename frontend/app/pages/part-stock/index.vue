@@ -14,6 +14,7 @@ const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locatio
 const open = ref(false)
 const today = new Date().toISOString().slice(0, 10)
 const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
+const draft = useFormDraft('part-create-draft', form, () => open.value)
 
 const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
   lazy: true,
@@ -26,9 +27,11 @@ const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
 })
 
 function startCreate() {
-  Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
-  imageFiles.value = []
-  removedImages.value = []
+  if (!draft.restore()) {
+    Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
+    imageFiles.value = []
+    removedImages.value = []
+  }
   open.value = true
 }
 
@@ -37,6 +40,7 @@ async function save() {
   await syncImages('parts', saved.id, imageFiles.value, removedImages.value)
   toast.add({ title: 'Part disimpan', color: 'success' })
   open.value = false
+  draft.clear()
 }
 
 async function remove(part: Part) {
@@ -126,7 +130,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
       </div>
     </UCard>
 
-    <UModal v-model:open="open" title="Tambah part">
+    <UModal v-model:open="open" title="Tambah part" :dismissible="false">
       <template #body>
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
