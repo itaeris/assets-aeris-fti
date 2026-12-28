@@ -116,7 +116,11 @@ class CurrentDataSeeder extends Seeder
     private function upsert(string $table, string $key, array $rows): void
     {
         foreach ($rows as $row) {
-            DB::table($table)->updateOrInsert([$key => $row[$key]], $row);
+            if (DB::table($table)->where($key, $row[$key])->exists()) {
+                continue;
+            }
+
+            DB::table($table)->insert($row);
         }
     }
 

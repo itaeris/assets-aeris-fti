@@ -92,7 +92,7 @@ jobs:
             ENV_FILE=/opt/space-asset/backend.env
 
             mkdir -p /opt/space-asset
-            mkdir -p /DATA/AppData/space-asset/stock-laptop /DATA/AppData/space-asset/hardware-asset /DATA/AppData/space-asset/part-stock
+            mkdir -p /DATA/AppData/space-asset/stock-laptop /DATA/AppData/space-asset/hardware-asset /DATA/AppData/space-asset/part-stock /DATA/AppData/space-asset/subscriptions
             chmod -R 777 /DATA/AppData/space-asset
             umask 077
             printf '%s\n' "$PROD_ENV" > "$ENV_FILE"
@@ -169,8 +169,6 @@ jobs:
               fi
               sleep 3
             done
-
-            docker exec "$BACKEND_CONTAINER" php artisan db:seed --class=Database\\Seeders\\CurrentDataSeeder --force
 
             i=0
             until curl -sf http://127.0.0.1:2445/up >/dev/null; do
