@@ -81,6 +81,19 @@ export function useAuth() {
     return result.user
   }
 
+  async function loginWithGoogleCode(code: string, remember = true) {
+    const result = await $fetch<{ token: string, user: AuthUser }>(`${config.public.apiBase}/auth/google/exchange`, {
+      method: 'POST',
+      body: { code }
+    })
+    setSession(result.token, result.user, remember)
+    return result.user
+  }
+
+  function googleRedirectUrl() {
+    return `${config.public.apiBase}/auth/google/redirect`
+  }
+
   async function logout() {
     const current = readToken()
     if (current) {
@@ -100,5 +113,5 @@ export function useAuth() {
     return !!user.value?.menu_permissions.includes(menu as AuthUser['menu_permissions'][number])
   }
 
-  return { token, user, readToken, load, login, logout, can, clearSession }
+  return { token, user, readToken, load, login, loginWithGoogleCode, googleRedirectUrl, logout, can, clearSession }
 }

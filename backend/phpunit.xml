@@ -36,6 +36,10 @@
         <env name="LARK_APP_SECRET" value="secret_test"/>
         <env name="LARK_API_BASE" value="https://open.larksuite.com"/>
         <env name="LARK_APPROVAL_CODE" value="approval-test"/>
+        <env name="FRONTEND_URL" value="http://localhost:3000"/>
+        <env name="GOOGLE_CLIENT_ID" value="google-client-id"/>
+        <env name="GOOGLE_CLIENT_SECRET" value="google-client-secret"/>
+        <env name="GOOGLE_REDIRECT_URI" value="http://127.0.0.1:8000/api/auth/google/callback"/>
         <env name="ASSET_STORAGE_PATH" value="/tmp/space-asset-testing"/>
     </php>
 </phpunit>

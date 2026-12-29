@@ -3,7 +3,8 @@ import { firstAllowedPath } from '~/utils/menus'
 
 definePageMeta({ layout: false })
 
-const { login } = useAuth()
+const route = useRoute()
+const { login, loginWithGoogleCode, googleRedirectUrl } = useAuth()
 const email = ref('')
 const password = ref('')
 const remember = ref(true)
@@ -34,8 +35,33 @@ async function submit() {
 }
 
 function loginWithGoogle() {
-  error.value = 'Masuk dengan Google belum tersedia.'
+  window.location.href = googleRedirectUrl()
 }
+
+onMounted(async () => {
+  const googleError = typeof route.query.google_error === 'string' ? route.query.google_error : ''
+  const googleCode = typeof route.query.google === 'string' ? route.query.google : ''
+
+  if (googleError) {
+    error.value = googleError
+    window.history.replaceState({}, '', '/login')
+    return
+  }
+
+  if (!googleCode) return
+
+  saving.value = true
+  try {
+    const user = await loginWithGoogleCode(googleCode, remember.value)
+    await navigateTo(firstAllowedPath(user))
+  } catch (err: unknown) {
+    const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
+    error.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? 'Gagal masuk dengan Google' : 'Gagal masuk dengan Google'
+    window.history.replaceState({}, '', '/login')
+  } finally {
+    saving.value = false
+  }
+})
 
 useSeoMeta({ title: 'Masuk · Space Asset' })
 </script>

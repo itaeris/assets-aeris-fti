@@ -4,6 +4,7 @@ use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetImageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExchangeRateController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HardwareAssetController;
 use App\Http\Controllers\LarkUserController;
@@ -25,6 +26,9 @@ use App\Http\Middleware\EnsureMenuAccess;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->middleware('throttle:10,1');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:20,1');
+Route::post('/auth/google/exchange', [GoogleAuthController::class, 'exchange'])->middleware('throttle:10,1');
 
 Route::middleware([AuthenticateApiToken::class])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
