@@ -20,6 +20,19 @@ class GoogleAuthController extends Controller
         return redirect()->away($google->authorizationUrl());
     }
 
+    public function url(GoogleAuthService $google)
+    {
+        if (! $google->configured()) {
+            return response()->json([
+                'message' => 'Masuk dengan Google belum dikonfigurasi.',
+            ], 503);
+        }
+
+        return response()->json([
+            'url' => $google->authorizationUrl(),
+        ]);
+    }
+
     public function callback(Request $request, GoogleAuthService $google): RedirectResponse
     {
         if ($request->filled('error')) {

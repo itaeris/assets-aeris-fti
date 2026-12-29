@@ -90,8 +90,9 @@ export function useAuth() {
     return result.user
   }
 
-  function googleRedirectUrl() {
-    return `${config.public.apiBase}/auth/google/redirect`
+  async function googleAuthUrl() {
+    const result = await $fetch<{ url: string }>(`${config.public.apiBase}/auth/google/url`)
+    return result.url
   }
 
   async function logout() {
@@ -113,5 +114,5 @@ export function useAuth() {
     return !!user.value?.menu_permissions.includes(menu as AuthUser['menu_permissions'][number])
   }
 
-  return { token, user, readToken, load, login, loginWithGoogleCode, googleRedirectUrl, logout, can, clearSession }
+  return { token, user, readToken, load, login, loginWithGoogleCode, googleAuthUrl, logout, can, clearSession }
 }

@@ -73,9 +73,15 @@ class GoogleAuthService
 
         $user = User::query()->whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if (! $user || ! $user->is_active) {
+        if (! $user) {
             throw ValidationException::withMessages([
-                'google' => 'Akun Google ini belum terdaftar di Space Asset.',
+                'google' => 'Email Google ini belum terdaftar di Space Asset.',
+            ]);
+        }
+
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'google' => 'Akun ini tidak aktif.',
             ]);
         }
 

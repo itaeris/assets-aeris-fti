@@ -4,7 +4,7 @@ import { firstAllowedPath } from '~/utils/menus'
 definePageMeta({ layout: false })
 
 const route = useRoute()
-const { login, loginWithGoogleCode, googleRedirectUrl } = useAuth()
+const { login, loginWithGoogleCode, googleAuthUrl } = useAuth()
 const email = ref('')
 const password = ref('')
 const remember = ref(true)
@@ -34,8 +34,16 @@ async function submit() {
   }
 }
 
-function loginWithGoogle() {
-  window.location.href = googleRedirectUrl()
+async function loginWithGoogle() {
+  saving.value = true
+  error.value = ''
+  try {
+    window.location.href = await googleAuthUrl()
+  } catch (err: unknown) {
+    const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
+    error.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal masuk dengan Google' : 'Gagal masuk dengan Google'
+    saving.value = false
+  }
 }
 
 onMounted(async () => {

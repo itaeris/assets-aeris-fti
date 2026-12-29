@@ -21,6 +21,16 @@ class GoogleAuthTest extends TestCase
         $this->assertStringContainsString('client_id=google-client-id', $response->headers->get('Location'));
     }
 
+    public function test_google_url_returns_the_google_authorization_address(): void
+    {
+        $url = $this->getJson('/api/auth/google/url')
+            ->assertOk()
+            ->json('url');
+
+        $this->assertIsString($url);
+        $this->assertStringStartsWith('https://accounts.google.com/o/oauth2/v2/auth?', $url);
+    }
+
     public function test_google_callback_logs_in_a_registered_user(): void
     {
         $user = User::factory()->create([
@@ -63,7 +73,32 @@ class GoogleAuthTest extends TestCase
         ]);
 
         $this->get('/api/auth/google/callback?code=google-code&state=valid-state')
-            ->assertRedirect('http://localhost:3000/login?google_error='.urlencode('Akun Google ini belum terdaftar di Space Asset.'));
+            ->assertRedirect('http://localhost:3000/login?google_error='.urlencode('Email Google ini belum terdaftar di Space Asset.'));
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'unknown@aerisbeaute.com',
+        ]);
+        $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_google_callback_rejects_an_inactive_registered_user(): void
+    {
+        User::factory()->create([
+            'email' => 'jessica@aerisbeaute.com',
+            'is_active' => false,
+        ]);
+        Cache::put('google-oauth-state:valid-state', true, now()->addMinutes(10));
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'google-access-token'], 200),
+            'https://www.googleapis.com/oauth2/v3/userinfo' => Http::response([
+                'email' => 'jessica@aerisbeaute.com',
+                'email_verified' => true,
+            ], 200),
+        ]);
+
+        $this->get('/api/auth/google/callback?code=google-code&state=valid-state')
+            ->assertRedirect('http://localhost:3000/login?google_error='.urlencode('Akun ini tidak aktif.'));
     }
 
     public function test_google_callback_rejects_an_invalid_state(): void
