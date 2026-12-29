@@ -12,6 +12,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!user.value) await load()
   if (!user.value) return navigateTo('/login')
 
+  if (to.path.startsWith('/q/')) {
+    return
+  }
+
   if (to.path.startsWith('/asets/')) {
     const allowed = ['overview', 'stock-laptop', 'hardware-asset', 'laptop-rental', 'handover-assets', 'repaired-assets']
     if (!allowed.some(menu => user.value?.menu_permissions.includes(menu as never))) {

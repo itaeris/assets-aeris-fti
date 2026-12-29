@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import QRCode from 'qrcode'
 import type { Asset } from '~/types/inventory'
-import { barcodeSvg } from '~/utils/barcode'
 import { assetSpecs, barcodeFromStockSlug, formatDate, formatPrice, hardwareAssetPath, rupiah, stockLaptopPath } from '~/utils/format'
+import { labelQrPayload, printNiimbotLabel, qrPng } from '~/utils/niimbotLabel'
 
 const route = useRoute()
 const config = useRuntimeConfig()
 const toast = useToast()
 const { bump } = useInventory()
 const { data: meta } = useMetaData()
-const qrSvg = ref('')
+const qrSrc = ref('')
+const printing = ref(false)
 const assignOpen = ref(false)
 const assigning = ref(false)
 const assignError = ref('')
@@ -29,19 +29,31 @@ const assignee = computed(() => asset.value?.assigned_to || 'Belum di-assign')
 
 watch(asset, async (value) => {
   if (!value) {
-    qrSvg.value = ''
+    qrSrc.value = ''
     return
   }
-  const payload = `${window.location.origin}${stockLaptopPath(value, 'preview')}`
-  qrSvg.value = await QRCode.toString(payload, {
-    type: 'svg',
-    margin: 1,
-    color: { dark: '#171717', light: '#ffffff' }
-  })
+  qrSrc.value = await qrPng(labelQrPayload(labelCode.value))
 }, { immediate: true })
 
-function printLabel() {
-  window.print()
+function printErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : ''
+  if (message.includes('user gesture') || message.includes('NotFoundError') || message.includes('cancelled')) {
+    return 'Pilih NIIMBOT B1 untuk mencetak.'
+  }
+  return message || 'Gagal mencetak label'
+}
+
+async function printLabel() {
+  if (!qrSrc.value || !labelCode.value || printing.value) return
+  printing.value = true
+  try {
+    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value })
+    toast.add({ title: 'Label terkirim ke printer', color: 'success' })
+  } catch (error) {
+    toast.add({ title: printErrorMessage(error), color: 'error' })
+  } finally {
+    printing.value = false
+  }
 }
 
 function startAssign() {
@@ -172,24 +184,14 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h2 class="text-base font-semibold">Asset QR Code</h2>
-            <p class="mt-1 text-sm text-muted">Ukuran label Niimbot B1 Pro: 50 × 30 mm. Scan QR untuk membuka {{ labelCode }}.</p>
+            <p class="mt-1 text-sm text-muted">Cetak langsung ke NIIMBOT B1. Nyalakan printer, tutup aplikasi NIIMBOT, lalu pilih B1 saat diminta.</p>
           </div>
-          <UButton class="shrink-0" icon="i-lucide-printer" label="Cetak label" @click="printLabel" />
+          <UButton class="shrink-0" icon="i-lucide-printer" label="Cetak label" :loading="printing" @click="printLabel" />
         </div>
 
         <div class="mt-4 flex justify-center overflow-hidden rounded-2xl bg-muted p-4">
-          <div class="h-[45mm] w-[75mm]">
-            <div id="niimbot-label" class="niimbot-label origin-top-left scale-[1.5]">
-              <div class="niimbot-top">
-                <div class="niimbot-qr" v-html="qrSvg" />
-                <div class="niimbot-brand">
-                  <p>ASSET OF</p>
-                  <img src="/logo-brand/logo-aeris.png" alt="Aeris">
-                </div>
-              </div>
-              <div class="niimbot-barcode" v-html="barcodeSvg(labelCode)" />
-              <p class="niimbot-code">{{ labelCode }}</p>
-            </div>
+          <div class="origin-center scale-[1.5]">
+            <NiimbotLabel :qr="qrSrc" :code="labelCode" />
           </div>
         </div>
       </UCard>
@@ -216,119 +218,5 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
       </template>
     </UModal>
 
-    <div id="niimbot-label-print" class="niimbot-label niimbot-print-only">
-      <div class="niimbot-top">
-        <div class="niimbot-qr" v-html="qrSvg" />
-        <div class="niimbot-brand">
-          <p>ASSET OF</p>
-          <img src="/logo-brand/logo-aeris.png" alt="Aeris">
-        </div>
-      </div>
-      <div class="niimbot-barcode" v-html="barcodeSvg(labelCode)" />
-      <p class="niimbot-code">{{ labelCode }}</p>
-    </div>
   </div>
 </template>
-
-<style>
-.niimbot-label {
-  box-sizing: border-box;
-  display: flex;
-  width: 50mm;
-  height: 30mm;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-  border: 0.2mm solid #e7e5e4;
-  background: #fff;
-  padding: 1.4mm 1.6mm 1.2mm;
-  color: #171717;
-}
-
-.niimbot-top {
-  display: flex;
-  align-items: center;
-  gap: 1.5mm;
-  min-height: 0;
-}
-
-.niimbot-qr {
-  width: 15mm;
-  height: 15mm;
-  flex: none;
-}
-
-.niimbot-qr svg {
-  display: block;
-  width: 15mm;
-  height: 15mm;
-}
-
-.niimbot-brand {
-  min-width: 0;
-  flex: 1;
-  text-align: center;
-}
-
-.niimbot-brand p {
-  margin: 0;
-  font-size: 2.1mm;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: #1e3a5f;
-}
-
-.niimbot-brand img {
-  display: block;
-  width: 22mm;
-  height: 8mm;
-  margin: 0.6mm auto 0;
-  object-fit: contain;
-}
-
-.niimbot-barcode {
-  height: 5.2mm;
-}
-
-.niimbot-barcode svg {
-  display: block;
-  width: 100%;
-  height: 5.2mm;
-}
-
-.niimbot-code {
-  margin: 0.4mm 0 0;
-  text-align: center;
-  font-family: ui-monospace, monospace;
-  font-size: 1.9mm;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.niimbot-print-only {
-  display: none;
-}
-
-@media print {
-  @page {
-    size: 50mm 30mm;
-    margin: 0;
-  }
-
-  body * {
-    visibility: hidden;
-  }
-
-  #niimbot-label-print,
-  #niimbot-label-print * {
-    visibility: visible;
-  }
-
-  #niimbot-label-print {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    border: 0;
-  }
-}
-</style>

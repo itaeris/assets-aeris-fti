@@ -34,6 +34,12 @@ export default defineNuxtConfig({
 
   compatibilityDate: '2026-06-30',
 
+  vite: {
+    optimizeDeps: {
+      include: ['@mmote/niimbluelib']
+    }
+  },
+
   eslint: {
     config: {
       stylistic: {

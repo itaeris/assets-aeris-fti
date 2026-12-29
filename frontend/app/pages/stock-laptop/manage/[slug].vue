@@ -40,6 +40,7 @@ const form = reactive({
   purchase_date: '',
   warranty_end: ''
 })
+
 const draft = useFormDraft(`stock-laptop-edit-${String(route.params.slug)}`, form)
 
 watch(asset, (value) => {
