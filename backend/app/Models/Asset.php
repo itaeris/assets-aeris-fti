@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 #[Fillable([
-    'code', 'barcode', 'name', 'category', 'brand', 'specs', 'processor', 'processor_type', 'ram', 'storage', 'gpu', 'gpu_type', 'serial', 'status', 'placement', 'condition',
+    'code', 'barcode', 'name', 'category', 'brand', 'company', 'specs', 'processor', 'processor_type', 'ram', 'storage', 'gpu', 'gpu_type', 'serial', 'status', 'placement', 'condition',
     'department', 'assigned_to', 'employee_id', 'location', 'purchase_date', 'price',
     'warranty_end', 'last_maintenance',
 ])]

@@ -35,6 +35,7 @@ export const partCategories = ['RAM', 'SSD', 'HDD', 'GPU', 'Baterai', 'Keyboard'
 export const processorOptions = ['AMD', 'Intel']
 export const gpuOptions = ['NVIDIA', 'AMD', 'Intel']
 export const ramOptions = ['4GB', '8GB', '16GB', '32GB', '64GB']
+export const storageOptions = ['256GB', '512GB', '1TB']
 export const locations = ['Headquarter', 'Warehouse', 'Store & Area']
 export const handoverReasons = ['Resign', 'Lainnya']
 export const repairStatuses = ['Dalam proses', 'Tidak bisa diperbaiki']

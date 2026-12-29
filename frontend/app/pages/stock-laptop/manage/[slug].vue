@@ -2,6 +2,7 @@
 import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
 import { barcodeFromStockSlug, hardwareAssetPath } from '~/utils/format'
+import { companySelectItems, companyValue } from '~/utils/companyBrand'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -23,6 +24,7 @@ const form = reactive({
   name: '',
   category: 'Laptop',
   brand: '',
+  company: companyValue('aeris'),
   processor: '',
   processor_type: '',
   ram: '',
@@ -49,6 +51,7 @@ watch(asset, (value) => {
     name: value.name,
     category: value.category,
     brand: value.brand,
+    company: companyValue(value.company),
     processor: value.processor ?? '',
     processor_type: value.processor_type ?? '',
     ram: value.ram ?? '',
@@ -142,6 +145,9 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Merek" required>
           <UInput v-model="form.brand" class="w-full" />
         </UFormField>
+        <UFormField label="Brand" required>
+          <USelect v-model="form.company" :items="companySelectItems" class="w-full" />
+        </UFormField>
         <UFormField label="Kategori">
           <USelect v-model="form.category" :items="lists?.categories ?? ['Laptop']" class="w-full" />
         </UFormField>
@@ -161,7 +167,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
         </UFormField>
         <UFormField label="Storage">
-          <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
+          <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
         </UFormField>
         <UFormField label="Barcode">
           <UInput v-model="form.barcode" class="w-full font-mono" />

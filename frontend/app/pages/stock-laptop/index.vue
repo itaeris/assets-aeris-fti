@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { Asset, Page } from '~/types/inventory'
 import { formatDate, stockLaptopPath } from '~/utils/format'
+import { companyBrand, companyFilterItems } from '~/utils/companyBrand'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
 const { createAsset } = useInventory()
 const search = ref('')
 const location = ref('all')
+const company = ref('all')
 const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
 
 const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
@@ -15,9 +17,10 @@ const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
   query: computed(() => ({
     search: search.value || undefined,
     location: location.value === 'all' ? undefined : location.value,
+    company: company.value === 'all' ? undefined : company.value,
     per_page: 50
   })),
-  watch: [version, search, location]
+  watch: [version, search, location, company]
 })
 
 async function remove(asset: Asset) {
@@ -49,6 +52,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.meta.total ?? 0 }} perangkat tersedia</p>
         <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
+          <USelect v-model="company" :items="companyFilterItems" class="w-full sm:w-48" />
           <USelect v-model="location" :items="locationFilterItems" class="w-full sm:w-48" />
           <UInput v-model="search" icon="i-lucide-search" placeholder="Cari laptop, serial, barcode..." class="w-full sm:w-72" />
         </div>
@@ -59,6 +63,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>
               <th class="px-4 py-3.5 font-semibold">Serial number</th>
+              <th class="px-4 py-3.5 font-semibold">Brand</th>
               <th class="px-4 py-3.5 font-semibold">Barcode</th>
               <th class="px-4 py-3.5 font-semibold">Kondisi</th>
               <th class="px-4 py-3.5 font-semibold">Lokasi</th>
@@ -68,7 +73,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Stok laptop kosong.</td>
+              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Stok laptop kosong.</td>
             </tr>
             <tr
               v-for="asset in data?.data"
@@ -86,6 +91,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
                 </div>
               </td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.serial }}</td>
+              <td class="px-4 py-3">{{ companyBrand(asset.company).label }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
               <td class="px-4 py-3">{{ asset.condition }}</td>
               <td class="px-4 py-3">{{ asset.location }}</td>

@@ -28,6 +28,25 @@ class AssetCatalog
         'code', 'name', 'category', 'status', 'assigned_to', 'purchase_date', 'price', 'warranty_end',
     ];
 
+    public const COMPANIES = [
+        'aeris' => ['name' => 'Aeris', 'code' => 'AERIS'],
+        'fti' => ['name' => 'From This Island', 'code' => 'FTI'],
+    ];
+
+    public static function companyCode(?string $company): string
+    {
+        $key = strtolower((string) $company);
+
+        return self::COMPANIES[$key]['code'] ?? self::COMPANIES['aeris']['code'];
+    }
+
+    public static function companyName(?string $company): string
+    {
+        $key = strtolower((string) $company);
+
+        return self::COMPANIES[$key]['name'] ?? self::COMPANIES['aeris']['name'];
+    }
+
     public static function maintenanceInterval(string $category): int
     {
         return in_array($category, ['Server', 'Network'], true) ? 90 : 180;
@@ -48,9 +67,9 @@ class AssetCatalog
         };
     }
 
-    public static function barcodeBase(string $category, string $purchaseDate): string
+    public static function barcodeBase(string $category, string $purchaseDate, ?string $company = 'aeris'): string
     {
-        return 'IT-AERIS-'.self::barcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
+        return 'IT-'.self::companyCode($company).'-'.self::barcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
     }
 
     public static function partBarcodeType(string $category): string
@@ -61,8 +80,8 @@ class AssetCatalog
         return $type !== '' ? substr($type, 0, 32) : 'PART';
     }
 
-    public static function partBarcodeBase(string $category, string $purchaseDate): string
+    public static function partBarcodeBase(string $category, string $purchaseDate, ?string $company = 'aeris'): string
     {
-        return 'IT-AERIS-PART-'.self::partBarcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
+        return 'IT-'.self::companyCode($company).'-PART-'.self::partBarcodeType($category).'-'.Carbon::parse($purchaseDate)->format('Ymd');
     }
 }

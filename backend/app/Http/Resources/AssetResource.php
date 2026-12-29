@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Asset;
+use App\Support\AssetCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +22,8 @@ class AssetResource extends JsonResource
             'name' => $this->name,
             'category' => $this->category,
             'brand' => $this->brand,
+            'company' => $this->company ?: 'aeris',
+            'company_name' => AssetCatalog::companyName($this->company),
             'specs' => $this->specs,
             'processor' => $this->processor,
             'processor_type' => $this->processor_type,

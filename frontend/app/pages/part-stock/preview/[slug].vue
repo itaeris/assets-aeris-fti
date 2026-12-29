@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Part } from '~/types/operations'
 import { formatDate, partStockPath, serialFromPartSlug } from '~/utils/format'
+import { companyBrand } from '~/utils/companyBrand'
 import { labelQrPayload, printNiimbotLabel, qrPng } from '~/utils/niimbotLabel'
 
 const route = useRoute()
@@ -45,7 +46,7 @@ async function printLabel() {
   if (!qrSrc.value || !labelCode.value || printing.value) return
   printing.value = true
   try {
-    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value })
+    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value, company: part.value?.company })
     toast.add({ title: 'Label terkirim ke printer', color: 'success' })
   } catch (error) {
     toast.add({ title: printErrorMessage(error), color: 'error' })
@@ -132,6 +133,7 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
         <CopyField label="Kode" :value="part.code" mono />
         <CopyField label="Serial" :value="part.serial" mono />
         <CopyField label="Barcode" :value="labelCode" mono />
+        <CopyField label="Brand" :value="companyBrand(part.company).label" />
         <CopyField label="Kategori" :value="part.category" />
         <CopyField label="Spesifikasi" :value="part.spec" />
         <CopyField label="Qty" :value="part.quantity" />
@@ -171,7 +173,7 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
 
         <div class="mt-4 flex justify-center overflow-hidden rounded-2xl bg-muted p-4">
           <div class="origin-center scale-[1.5]">
-            <NiimbotLabel :qr="qrSrc" :code="labelCode" />
+            <NiimbotLabel :qr="qrSrc" :code="labelCode" :company="part.company" />
           </div>
         </div>
       </UCard>

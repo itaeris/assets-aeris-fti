@@ -19,6 +19,10 @@ class AssetRequest extends FormRequest
         if ($this->input('price') === '' || $this->input('price') === null) {
             $this->merge(['price' => null]);
         }
+
+        if (! filled($this->input('company'))) {
+            $this->merge(['company' => 'aeris']);
+        }
     }
 
     public function rules(): array
@@ -30,6 +34,7 @@ class AssetRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'category' => ['required', Rule::in(AssetCatalog::CATEGORIES)],
             'brand' => ['required', 'string', 'max:64'],
+            'company' => ['nullable', 'string', Rule::in(array_keys(AssetCatalog::COMPANIES))],
             'specs' => ['nullable', 'string', 'max:500'],
             'processor' => ['nullable', 'string', 'max:64'],
             'processor_type' => ['nullable', 'string', 'max:120'],
@@ -55,6 +60,7 @@ class AssetRequest extends FormRequest
         return [
             'name.required' => 'Nama aset wajib diisi.',
             'brand.required' => 'Merek wajib diisi.',
+            'company.in' => 'Brand harus Aeris atau From This Island.',
             'serial.required' => 'Serial number wajib diisi.',
             'serial.unique' => 'Serial number sudah terdaftar.',
             'price.integer' => 'Harga beli harus berupa angka.',

@@ -2,6 +2,7 @@
 import type { Part } from '~/types/operations'
 import type { MediaImage } from '~/types/media'
 import { partStockPath } from '~/utils/format'
+import { companyBrand, companyFilterItems, companySelectItems, companyValue } from '~/utils/companyBrand'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
@@ -10,10 +11,11 @@ const imageFiles = ref<File[]>([])
 const removedImages = ref<MediaImage[]>([])
 const search = ref('')
 const location = ref('all')
+const company = ref('all')
 const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
 const open = ref(false)
 const today = new Date().toISOString().slice(0, 10)
-const form = reactive({ name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
+const form = reactive({ name: '', serial: '', category: 'RAM', company: companyValue('aeris'), spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
 const draft = useFormDraft('part-create-draft', form, () => open.value)
 
 const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
@@ -21,14 +23,15 @@ const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
   server: false,
   query: computed(() => ({
     search: search.value || undefined,
-    location: location.value === 'all' ? undefined : location.value
+    location: location.value === 'all' ? undefined : location.value,
+    company: company.value === 'all' ? undefined : company.value
   })),
-  watch: [version, search, location]
+  watch: [version, search, location, company]
 })
 
 function startCreate() {
   if (!draft.restore()) {
-    Object.assign(form, { name: '', serial: '', category: 'RAM', spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
+    Object.assign(form, { name: '', serial: '', category: 'RAM', company: companyValue('aeris'), spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
     imageFiles.value = []
     removedImages.value = []
   }
@@ -72,6 +75,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.data.length ?? 0 }} jenis part</p>
         <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
+          <USelect v-model="company" :items="companyFilterItems" class="w-full sm:w-48" />
           <USelect v-model="location" :items="locationFilterItems" class="w-full sm:w-48" />
           <UInput v-model="search" icon="i-lucide-search" placeholder="Cari part, serial, barcode, user..." class="w-full sm:w-72" />
         </div>
@@ -83,6 +87,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
               <th class="px-4 py-3.5 font-semibold">Part</th>
               <th class="px-4 py-3.5 font-semibold">Serial number</th>
               <th class="px-4 py-3.5 font-semibold">Barcode</th>
+              <th class="px-4 py-3.5 font-semibold">Brand</th>
               <th class="px-4 py-3.5 font-semibold">Kategori</th>
               <th class="px-4 py-3.5 font-semibold">Spesifikasi</th>
               <th class="px-4 py-3.5 font-semibold">Qty</th>
@@ -93,7 +98,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="9" class="px-4 py-12 text-center text-dimmed">Belum ada part.</td>
+              <td colspan="10" class="px-4 py-12 text-center text-dimmed">Belum ada part.</td>
             </tr>
             <tr
               v-for="part in data?.data"
@@ -112,6 +117,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
               </td>
               <td class="px-4 py-3 font-mono text-xs">{{ part.serial || '-' }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ part.barcode || '-' }}</td>
+              <td class="px-4 py-3">{{ companyBrand(part.company).label }}</td>
               <td class="px-4 py-3">{{ part.category }}</td>
               <td class="px-4 py-3 text-muted">{{ part.spec || '-' }}</td>
               <td class="px-4 py-3 font-medium">{{ part.quantity }}</td>
@@ -135,6 +141,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
         <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="save">
           <UFormField label="Nama" required class="sm:col-span-2"><UInput v-model="form.name" class="w-full" /></UFormField>
           <UFormField label="Serial number" required class="sm:col-span-2"><UInput v-model="form.serial" required class="w-full font-mono" /></UFormField>
+          <UFormField label="Brand" required><USelect v-model="form.company" :items="companySelectItems" class="w-full" /></UFormField>
           <UFormField label="Kategori"><CreatableSelect v-model="form.category" :options="partCategories" storage-key="part-categories" placeholder="Pilih atau tambah kategori" :clearable="false" deletable /></UFormField>
           <UFormField label="Jumlah"><UInput v-model.number="form.quantity" type="number" min="0" class="w-full" /></UFormField>
           <UFormField label="Spesifikasi" class="sm:col-span-2"><UInput v-model="form.spec" class="w-full" /></UFormField>

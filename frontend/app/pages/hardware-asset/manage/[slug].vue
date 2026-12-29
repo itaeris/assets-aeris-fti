@@ -3,6 +3,7 @@ import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
 import type { Repair } from '~/types/operations'
 import { barcodeFromStockSlug, formatDate, hardwareAssetPath, repairStatusLabel, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
+import { companySelectItems, companyValue } from '~/utils/companyBrand'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -33,6 +34,7 @@ const form = reactive({
   name: '',
   category: 'Laptop',
   brand: '',
+  company: companyValue('aeris'),
   assigned_to: '',
   department: 'IT',
   location: 'Headquarter',
@@ -71,6 +73,7 @@ watch(asset, async (value) => {
     name: value.name,
     category: value.category,
     brand: value.brand,
+    company: companyValue(value.company),
     assigned_to: value.assigned_to ?? '',
     department: value.department,
     location: value.location,
@@ -162,6 +165,9 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Merek" required>
           <UInput v-model="form.brand" class="w-full" />
         </UFormField>
+        <UFormField label="Brand" required>
+          <USelect v-model="form.company" :items="companySelectItems" class="w-full" />
+        </UFormField>
         <UFormField label="Kategori">
           <USelect v-model="form.category" :items="lists?.categories ?? ['Laptop']" class="w-full" />
         </UFormField>
@@ -193,7 +199,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
           <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
         </UFormField>
         <UFormField label="Storage">
-          <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
+          <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
         </UFormField>
         <UFormField label="Harga Beli (Rp)">
           <MoneyInput v-model="form.price" />

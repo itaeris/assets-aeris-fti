@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { trimmedBrandLogo } from '~/utils/companyBrand'
 import {
   ImageEncoder,
   LabelType,
@@ -46,10 +47,13 @@ function drawThermalLogo(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, 
   if (!stampCtx) return
 
   stampCtx.imageSmoothingEnabled = true
-  stampCtx.drawImage(logo, 0, 0, width, height)
+  const scale = Math.min(width / logo.naturalWidth, height / logo.naturalHeight)
+  const drawWidth = logo.naturalWidth * scale
+  const drawHeight = logo.naturalHeight * scale
+  stampCtx.drawImage(logo, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight)
   const pixels = stampCtx.getImageData(0, 0, width, height)
   for (let i = 0; i < pixels.data.length; i += 4) {
-    if (pixels.data[i + 3] > 40) {
+    if ((pixels.data[i + 3] ?? 0) > 40) {
       pixels.data[i] = 17
       pixels.data[i + 1] = 17
       pixels.data[i + 2] = 17
@@ -62,7 +66,7 @@ function drawThermalLogo(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, 
   ctx.drawImage(stamp, x, y)
 }
 
-async function renderLabelCanvas(options: { qr: string, code: string }) {
+async function renderLabelCanvas(options: { qr: string, code: string, company?: string | null }) {
   const canvas = document.createElement('canvas')
   canvas.width = LABEL_WIDTH
   canvas.height = LABEL_HEIGHT
@@ -77,8 +81,8 @@ async function renderLabelCanvas(options: { qr: string, code: string }) {
   ctx.drawImage(qr, 28, 28, 240, 240)
 
   try {
-    const logo = await loadImage(`${window.location.origin}/logo-brand/logo-aeris.png`)
-    drawThermalLogo(ctx, logo, 340, 78, 400, 140)
+    const logo = await loadImage(await trimmedBrandLogo(options.company))
+    drawThermalLogo(ctx, logo, 340, 70, 400, 160)
   } catch {
     // Logo gagal dimuat, label tetap dicetak tanpa merek.
   }
@@ -139,7 +143,7 @@ async function connectPrinter() {
   throw new Error('Pakai Chrome atau Edge untuk mencetak langsung ke NIIMBOT B1.')
 }
 
-export async function printNiimbotLabel(options: { qr: string, code: string }) {
+export async function printNiimbotLabel(options: { qr: string, code: string, company?: string | null }) {
   const client = await connectPrinter()
   const canvas = await renderLabelCanvas(options)
   const encoded = ImageEncoder.encodeCanvas(canvas, PageColorType.SingleColor, 'top')

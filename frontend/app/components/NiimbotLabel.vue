@@ -1,10 +1,25 @@
 <script setup lang="ts">
 import { barcodeSvg } from '~/utils/barcode'
 
-defineProps<{
+import { companyBrand, trimmedBrandLogo } from '~/utils/companyBrand'
+
+const props = defineProps<{
   qr: string
   code: string
+  company?: string | null
 }>()
+
+const brand = computed(() => companyBrand(props.company))
+const logoSrc = ref<string>(brand.value.logo)
+
+watch(() => props.company, async () => {
+  logoSrc.value = brand.value.logo
+  try {
+    logoSrc.value = await trimmedBrandLogo(props.company)
+  } catch {
+    logoSrc.value = brand.value.logo
+  }
+}, { immediate: true })
 </script>
 
 <template>
@@ -15,7 +30,7 @@ defineProps<{
       </div>
       <div class="niimbot-brand">
         <p>ASSET OF</p>
-        <img src="/logo-brand/logo-aeris.png" alt="Aeris">
+        <img :src="logoSrc" :alt="brand.label">
       </div>
     </div>
     <div class="niimbot-barcode" v-html="barcodeSvg(code)" />
@@ -75,8 +90,8 @@ defineProps<{
 .niimbot-brand img {
   display: block;
   width: 22mm;
-  height: 8mm;
-  margin: 0.5mm auto 0;
+  height: 11mm;
+  margin: 0.4mm auto 0;
   object-fit: contain;
 }
 

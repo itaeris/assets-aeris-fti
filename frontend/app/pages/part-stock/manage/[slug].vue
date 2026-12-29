@@ -2,6 +2,7 @@
 import type { Part } from '~/types/operations'
 import type { MediaImage } from '~/types/media'
 import { serialFromPartSlug } from '~/utils/format'
+import { companySelectItems, companyValue } from '~/utils/companyBrand'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -22,6 +23,7 @@ const form = reactive({
   name: '',
   serial: '',
   category: 'RAM',
+  company: companyValue('aeris'),
   spec: '',
   quantity: 1,
   location: 'Warehouse',
@@ -37,6 +39,7 @@ watch(part, (value) => {
     name: value.name,
     serial: value.serial ?? '',
     category: value.category,
+    company: companyValue(value.company),
     spec: value.spec ?? '',
     quantity: value.quantity,
     location: value.location || 'Warehouse',
@@ -102,6 +105,9 @@ useSeoMeta({ title: () => part.value ? `Edit ${part.value.name} · Space Asset` 
         </UFormField>
         <UFormField label="Serial number" required class="sm:col-span-2">
           <UInput v-model="form.serial" required class="w-full font-mono" />
+        </UFormField>
+        <UFormField label="Brand" required>
+          <USelect v-model="form.company" :items="companySelectItems" class="w-full" />
         </UFormField>
         <UFormField label="Kategori">
           <CreatableSelect v-model="form.category" :options="partCategories" storage-key="part-categories" placeholder="Pilih atau tambah kategori" :clearable="false" deletable />

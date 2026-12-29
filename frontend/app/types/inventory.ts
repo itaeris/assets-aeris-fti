@@ -20,6 +20,8 @@ export interface Asset {
   name: string
   category: string
   brand: string
+  company?: string
+  company_name?: string
   specs?: string | null
   processor?: string | null
   processor_type?: string | null

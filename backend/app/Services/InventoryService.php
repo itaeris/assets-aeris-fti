@@ -41,6 +41,11 @@ class InventoryService
                 'conditions' => AssetCatalog::CONDITIONS,
                 'departments' => AssetCatalog::DEPARTMENTS,
                 'locations' => AssetCatalog::LOCATIONS,
+                'companies' => collect(AssetCatalog::COMPANIES)->map(fn (array $company, string $key) => [
+                    'value' => $key,
+                    'name' => $company['name'],
+                    'code' => $company['code'],
+                ])->values(),
             ];
         });
     }
@@ -52,13 +57,13 @@ class InventoryService
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
             $query->where(function (Builder $query) use ($search) {
-                foreach (['code', 'name', 'serial', 'brand', 'assigned_to', 'location', 'department', 'category', 'processor', 'processor_type', 'gpu', 'gpu_type', 'ram', 'storage', 'specs'] as $column) {
+                foreach (['code', 'barcode', 'name', 'serial', 'brand', 'company', 'assigned_to', 'location', 'department', 'category', 'processor', 'processor_type', 'gpu', 'gpu_type', 'ram', 'storage', 'specs'] as $column) {
                     $query->orWhere($column, 'like', '%'.$search.'%');
                 }
             });
         }
 
-        foreach (['category', 'status', 'location', 'department', 'placement'] as $column) {
+        foreach (['category', 'status', 'location', 'department', 'placement', 'company'] as $column) {
             $value = $filters[$column] ?? null;
             if (is_string($value) && $value !== '') {
                 $query->where($column, $value);
@@ -90,7 +95,7 @@ class InventoryService
                 'code' => $code,
                 'barcode' => filled($data['barcode'] ?? null)
                     ? $data['barcode']
-                    : $this->nextBarcode($data['category'], $data['purchase_date']),
+                    : $this->nextBarcode($data['category'], $data['purchase_date'], null, $data['company'] ?? 'aeris'),
                 'specs' => Asset::specSummary($data),
                 'processor' => $data['processor'] ?? null,
                 'processor_type' => $data['processor_type'] ?? null,
@@ -122,11 +127,13 @@ class InventoryService
 
             $attributes = $this->attributes($data);
             $submittedBarcode = $data['barcode'] ?? null;
+            $company = $data['company'] ?? $asset->company ?? 'aeris';
             $identityChanged = $asset->category !== $data['category']
-                || $asset->purchase_date?->toDateString() !== $data['purchase_date'];
+                || $asset->purchase_date?->toDateString() !== $data['purchase_date']
+                || ($asset->company ?: 'aeris') !== $company;
 
             if (! filled($submittedBarcode) || ($identityChanged && $submittedBarcode === $asset->barcode)) {
-                $attributes['barcode'] = $this->nextBarcode($data['category'], $data['purchase_date'], $asset->id);
+                $attributes['barcode'] = $this->nextBarcode($data['category'], $data['purchase_date'], $asset->id, $company);
             } else {
                 $attributes['barcode'] = $submittedBarcode;
             }
@@ -184,6 +191,7 @@ class InventoryService
             'name' => $data['name'],
             'category' => $data['category'],
             'brand' => $data['brand'],
+            'company' => $data['company'] ?? 'aeris',
             'specs' => Asset::specSummary($data),
             'processor' => $data['processor'] ?? null,
             'processor_type' => $data['processor_type'] ?? null,
@@ -216,9 +224,9 @@ class InventoryService
         return $code;
     }
 
-    public function nextBarcode(string $category, string $purchaseDate, ?int $ignoreId = null): string
+    public function nextBarcode(string $category, string $purchaseDate, ?int $ignoreId = null, ?string $company = 'aeris'): string
     {
-        $base = AssetCatalog::barcodeBase($category, $purchaseDate);
+        $base = AssetCatalog::barcodeBase($category, $purchaseDate, $company);
         $candidate = $base;
         $suffix = 2;
 
@@ -235,9 +243,9 @@ class InventoryService
         return $candidate;
     }
 
-    public function nextPartBarcode(string $category, string $purchaseDate, ?int $ignoreId = null): string
+    public function nextPartBarcode(string $category, string $purchaseDate, ?int $ignoreId = null, ?string $company = 'aeris'): string
     {
-        $base = AssetCatalog::partBarcodeBase($category, $purchaseDate);
+        $base = AssetCatalog::partBarcodeBase($category, $purchaseDate, $company);
         $candidate = $base;
         $suffix = 2;
 

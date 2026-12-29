@@ -51,6 +51,42 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('barcode', 'IT-AERIS-LP-'.now()->format('Ymd'));
     }
 
+    public function test_fti_asset_barcode_uses_the_fti_brand_code(): void
+    {
+        $this->postJson('/api/assets', [
+            'name' => 'Lenovo ThinkPad T14',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'company' => 'fti',
+            'serial' => 'FTI-LP-001',
+            'status' => 'Tersedia',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('company', 'fti')
+            ->assertJsonPath('company_name', 'From This Island')
+            ->assertJsonPath('barcode', 'IT-FTI-LP-20261221');
+    }
+
+    public function test_fti_part_barcode_uses_the_fti_brand_code(): void
+    {
+        $this->postJson('/api/parts', [
+            'name' => 'SSD 1TB',
+            'serial' => 'FTI-SSD-001',
+            'category' => 'SSD',
+            'company' => 'fti',
+            'quantity' => 1,
+            'location' => 'Warehouse',
+            'purchase_date' => '2026-12-21',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('company', 'fti')
+            ->assertJsonPath('barcode', 'IT-FTI-PART-SSD-20261221');
+    }
+
     public function test_asset_can_be_created_without_a_purchase_price(): void
     {
         $this->postJson('/api/assets', [
@@ -330,6 +366,42 @@ class OperationsModulesTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('barcode', 'IT-AERIS-PART-SSD-20261221-3');
+    }
+
+    public function test_hardware_assets_search_finds_device_by_serial_number(): void
+    {
+        $match = Asset::factory()->assigned()->create([
+            'serial' => 'SN-SEARCH-001',
+            'barcode' => 'IT-AERIS-LP-SEARCH-001',
+        ]);
+        Asset::factory()->assigned()->create([
+            'serial' => 'SN-OTHER-002',
+            'barcode' => 'IT-AERIS-LP-OTHER-002',
+        ]);
+
+        $this->getJson('/api/hardware-assets?search=SN-SEARCH-001')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id)
+            ->assertJsonPath('data.0.serial', 'SN-SEARCH-001');
+    }
+
+    public function test_hardware_assets_search_finds_device_by_barcode(): void
+    {
+        $match = Asset::factory()->assigned()->create([
+            'serial' => 'SN-BARCODE-001',
+            'barcode' => 'IT-AERIS-LP-BARCODE-001',
+        ]);
+        Asset::factory()->assigned()->create([
+            'serial' => 'SN-BARCODE-002',
+            'barcode' => 'IT-AERIS-LP-BARCODE-002',
+        ]);
+
+        $this->getJson('/api/hardware-assets?search=IT-AERIS-LP-BARCODE-001')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $match->id)
+            ->assertJsonPath('data.0.barcode', 'IT-AERIS-LP-BARCODE-001');
     }
 
     public function test_hardware_preview_includes_parts_assigned_to_the_same_user(): void

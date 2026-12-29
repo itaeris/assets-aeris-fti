@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { Asset, Page } from '~/types/inventory'
 import { assetSpecs, hardwareAssetPath, statusColor } from '~/utils/format'
+import { companyBrand, companyFilterItems } from '~/utils/companyBrand'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
 const search = ref('')
+const company = ref('all')
 const editing = ref<Asset | null>(null)
 const barcodeAsset = ref<Asset | null>(null)
 const form = reactive({ assigned_to: '', department: 'IT', location: '', condition: 'Baik', processor: '', processor_type: '', ram: '', storage: '', gpu: '', gpu_type: '', barcode: '' })
@@ -13,8 +15,8 @@ const barcode = ref('')
 const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/hardware-assets`, {
   lazy: true,
   server: false,
-  query: computed(() => ({ search: search.value || undefined, per_page: 50 })),
-  watch: [version, search]
+  query: computed(() => ({ search: search.value || undefined, company: company.value === 'all' ? undefined : company.value, per_page: 50 })),
+  watch: [version, search, company]
 })
 
 function startEdit(asset: Asset) {
@@ -73,7 +75,10 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.meta.total ?? 0 }} perangkat aktif</p>
-        <UInput v-model="search" icon="i-lucide-search" placeholder="Cari pemegang, divisi, barcode..." class="w-full sm:ms-auto sm:w-72" />
+        <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
+          <USelect v-model="company" :items="companyFilterItems" class="w-full sm:w-48" />
+          <UInput v-model="search" icon="i-lucide-search" placeholder="Cari pemegang, divisi, serial, barcode..." class="w-full sm:w-80" />
+        </div>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -84,13 +89,14 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
               <th class="px-4 py-3.5 font-semibold">Divisi</th>
               <th class="px-4 py-3.5 font-semibold">Spesifikasi</th>
               <th class="px-4 py-3.5 font-semibold">Kondisi</th>
+              <th class="px-4 py-3.5 font-semibold">Brand</th>
               <th class="px-4 py-3.5 font-semibold">Barcode</th>
               <th class="px-4 py-3.5 text-right font-semibold">Aksi</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td colspan="7" class="px-4 py-12 text-center text-dimmed">Belum ada hardware yang dipakai.</td>
+              <td colspan="8" class="px-4 py-12 text-center text-dimmed">Belum ada hardware yang dipakai.</td>
             </tr>
             <tr
               v-for="asset in data?.data"
@@ -114,6 +120,7 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
               <td class="px-4 py-3">{{ asset.department }}</td>
               <td class="max-w-48 truncate px-4 py-3 text-muted">{{ assetSpecs(asset) }}</td>
               <td class="px-4 py-3">{{ asset.condition }}</td>
+              <td class="px-4 py-3">{{ companyBrand(asset.company).label }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.barcode || asset.code }}</td>
               <td class="px-4 py-3 text-right" @click.stop>
                 <UButton icon="i-lucide-eye" color="neutral" variant="ghost" size="sm" aria-label="Preview" :to="hardwareAssetPath(asset, 'preview')" />
@@ -139,7 +146,7 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
           <UFormField label="RAM"><CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" /></UFormField>
           <UFormField label="GPU"><CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable /></UFormField>
           <UFormField label="Tipe GPU"><SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" /></UFormField>
-          <UFormField label="Storage" class="sm:col-span-2"><UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" /></UFormField>
+          <UFormField label="Storage" class="sm:col-span-2"><CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable /></UFormField>
           <UFormField label="Barcode" class="sm:col-span-2"><UInput v-model="form.barcode" class="w-full font-mono" /></UFormField>
           <div class="flex justify-end gap-2 sm:col-span-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="editing = null" />

@@ -47,7 +47,7 @@ async function printLabel() {
   if (!qrSrc.value || !labelCode.value || printing.value) return
   printing.value = true
   try {
-    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value })
+    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value, company: asset.value?.company })
     toast.add({ title: 'Label terkirim ke printer', color: 'success' })
   } catch (error) {
     toast.add({ title: printErrorMessage(error), color: 'error' })
@@ -146,6 +146,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <CopyField label="Kode" :value="asset.code" mono />
         <CopyField label="Serial Number" :value="asset.serial" mono />
         <CopyField label="Merek" :value="asset.brand" />
+        <CopyField label="Brand" :value="asset.company_name || 'Aeris'" />
         <CopyField label="Barcode" :value="labelCode" mono />
         <CopyField label="Prosesor" :value="asset.processor" />
         <CopyField label="Tipe Prosesor" :value="asset.processor_type" />
@@ -191,7 +192,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
 
         <div class="mt-4 flex justify-center overflow-hidden rounded-2xl bg-muted p-4">
           <div class="origin-center scale-[1.5]">
-            <NiimbotLabel :qr="qrSrc" :code="labelCode" />
+            <NiimbotLabel :qr="qrSrc" :code="labelCode" :company="asset.company" />
           </div>
         </div>
       </UCard>

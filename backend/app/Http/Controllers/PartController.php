@@ -15,6 +15,7 @@ class PartController extends Controller
     {
         $search = trim((string) $request->query('search', ''));
         $location = trim((string) $request->query('location', ''));
+        $company = trim((string) $request->query('company', ''));
 
         $parts = Part::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -25,10 +26,12 @@ class PartController extends Controller
                         ->orWhere('barcode', 'like', "%{$search}%")
                         ->orWhere('category', 'like', "%{$search}%")
                         ->orWhere('spec', 'like', "%{$search}%")
-                        ->orWhere('assigned_to', 'like', "%{$search}%");
+                        ->orWhere('assigned_to', 'like', "%{$search}%")
+                        ->orWhere('company', 'like', "%{$search}%");
                 });
             })
             ->when($location !== '', fn ($query) => $query->where('location', $location))
+            ->when($company !== '', fn ($query) => $query->where('company', $company))
             ->with('images')
             ->orderBy('name')
             ->get()
@@ -61,7 +64,7 @@ class PartController extends Controller
         $part = Part::query()->create([
             ...$data,
             'code' => $operations->nextPartCode(),
-            'barcode' => $inventory->nextPartBarcode($data['category'], $data['purchase_date']),
+            'barcode' => $inventory->nextPartBarcode($data['category'], $data['purchase_date'], null, $data['company']),
         ]);
 
         $inventory->flush();
@@ -73,8 +76,8 @@ class PartController extends Controller
     {
         $data = $this->validated($request, $part);
 
-        if ($part->purchase_date?->toDateString() !== $data['purchase_date'] || $part->category !== $data['category']) {
-            $data['barcode'] = $inventory->nextPartBarcode($data['category'], $data['purchase_date'], $part->id);
+        if ($part->purchase_date?->toDateString() !== $data['purchase_date'] || $part->category !== $data['category'] || ($part->company ?: 'aeris') !== $data['company']) {
+            $data['barcode'] = $inventory->nextPartBarcode($data['category'], $data['purchase_date'], $part->id, $data['company']);
         }
 
         $part->update($data);
@@ -100,6 +103,7 @@ class PartController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'serial' => ['required', 'string', 'max:64', Rule::unique('parts', 'serial')->ignore($part)],
             'category' => ['required', 'string', 'max:64'],
+            'company' => ['nullable', 'string', Rule::in(array_keys(AssetCatalog::COMPANIES))],
             'spec' => ['nullable', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:0'],
             'location' => ['nullable', Rule::in(AssetCatalog::LOCATIONS)],
@@ -112,6 +116,7 @@ class PartController extends Controller
         ]);
 
         $data['assigned_to'] = filled($data['assigned_to'] ?? null) ? $data['assigned_to'] : null;
+        $data['company'] = $data['company'] ?? 'aeris';
 
         return $data;
     }

@@ -21,6 +21,7 @@ class AssetFactory extends Factory
             'name' => fake()->randomElement(['Dell Latitude 5440', 'Lenovo ThinkPad T14', 'HP EliteBook 840']),
             'category' => 'Laptop',
             'brand' => fake()->randomElement(['Dell', 'Lenovo', 'HP']),
+            'company' => 'aeris',
             'specs' => 'Intel Core i5, 16GB RAM, 512GB SSD',
             'processor' => 'Intel',
             'processor_type' => 'Intel Core i5',

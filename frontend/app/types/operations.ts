@@ -19,6 +19,7 @@ export interface Part {
   serial: string | null
   barcode: string | null
   category: string
+  company?: string
   spec: string | null
   quantity: number
   location: string | null

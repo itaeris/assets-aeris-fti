@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Meta } from '~/types/inventory'
+import { companySelectItems, companyValue } from '~/utils/companyBrand'
 
 import type { MediaImage } from '~/types/media'
 
@@ -22,6 +23,7 @@ function blank() {
     name: '',
     category: 'Laptop',
     brand: '',
+    company: companyValue('aeris'),
     processor: '',
     processor_type: '',
     ram: '',
@@ -55,6 +57,7 @@ watch(formOpen, (open) => {
       name: asset.name,
       category: asset.category,
       brand: asset.brand,
+      company: companyValue(asset.company),
       processor: asset.processor ?? '',
       processor_type: asset.processor_type ?? '',
       ram: asset.ram ?? '',
@@ -129,6 +132,9 @@ async function submit() {
         <UFormField label="Merek" required>
           <UInput v-model="form.brand" class="w-full" />
         </UFormField>
+        <UFormField label="Brand" required>
+          <USelect v-model="form.company" :items="companySelectItems" class="w-full" />
+        </UFormField>
         <UFormField label="Status">
           <CreatableSelect v-model="form.status" :options="lists?.statuses ?? statuses" storage-key="asset-statuses" placeholder="Pilih atau tambah status" :clearable="false" />
         </UFormField>
@@ -148,7 +154,7 @@ async function submit() {
           <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
         </UFormField>
         <UFormField label="Storage">
-          <UInput v-model="form.storage" class="w-full" placeholder="cth. 512GB SSD" />
+          <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
         </UFormField>
         <UFormField label="Barcode">
           <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Otomatis jika kosong" />

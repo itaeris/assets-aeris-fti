@@ -44,7 +44,7 @@ const profileItems = computed(() => [[
       </template>
 
       <template #footer="{ collapsed }">
-        <p v-if="!collapsed" class="w-full text-center text-xs text-dimmed">© 2026 Aeris Beaute · Space Asset</p>
+        <p v-if="!collapsed" class="w-full text-center text-xs text-dimmed">© 2026 Space Asset</p>
       </template>
     </UDashboardSidebar>
 
