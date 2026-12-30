@@ -40,7 +40,11 @@ const completeForm = reactive({
 
 const { data, status } = useApiFetch<{ data: Repair[] }>(`${apiBase}/repairs`, { lazy: true, server: false, query: { scope: 'open' }, watch: [version] })
 const { data: stock } = useApiFetch<Page<Asset>>(`${apiBase}/assets`, { lazy: true, server: false, query: { per_page: 100 }, watch: [version] })
-const assetItems = computed(() => (stock.value?.data ?? []).filter(asset => asset.placement !== 'repair').map(asset => ({ label: `${asset.name} · ${asset.code}`, value: asset.id })))
+const assetItems = computed(() => (stock.value?.data ?? []).filter(asset => asset.placement !== 'repair').map(asset => ({
+  label: `${asset.name} · ${asset.code}`,
+  description: [asset.serial, asset.barcode, asset.assigned_to].filter(Boolean).join(' · '),
+  value: asset.id
+})))
 
 async function save() {
   if (!form.notes.trim()) {
@@ -133,11 +137,13 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
       <template #body>
         <form class="grid gap-4" @submit.prevent="save">
           <UFormField label="Perangkat" required>
-            <USelect
+            <USelectMenu
               v-model="form.asset_id"
               :items="assetItems"
+              value-key="value"
               :placeholder="assetItems.length ? 'Pilih perangkat' : 'Belum ada stok'"
               :disabled="!assetItems.length"
+              :search-input="{ placeholder: 'Cari nama, kode, serial, barcode...' }"
               class="w-full"
             />
           </UFormField>

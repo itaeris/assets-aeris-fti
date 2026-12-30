@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('subscriptions:remind')->daily()->withoutOverlapping();
 Schedule::command('trash:purge')->daily()->withoutOverlapping();
+Schedule::command('lark:sync-users')->everyThirtyMinutes()->withoutOverlapping();

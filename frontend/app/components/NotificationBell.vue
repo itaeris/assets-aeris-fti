@@ -1,70 +1,33 @@
 <script setup lang="ts">
-import type { Overview } from '~/types/operations'
-import { assetPath, formatDate } from '~/utils/format'
+type NotificationItem = {
+  id: string
+  type: 'subscription' | 'rental' | 'repair'
+  title: string
+  detail: string
+  badge: string
+  tone: 'error' | 'warning' | 'primary'
+  to: string
+}
 
-const { user } = useAuth()
 const config = useRuntimeConfig()
+const { version } = useOperations()
 const open = ref(false)
-const { data: dashboard } = useDashboardData()
 
-const canOverview = computed(() => !!user.value?.menu_permissions.includes('overview'))
-const { data: overview } = useAsyncData(
-  'notification-overview',
-  () => canOverview.value
-    ? apiFetch<Overview>(`${config.public.apiBase}/overview`)
-    : Promise.resolve(null),
-  { lazy: true, server: false, watch: [canOverview] }
-)
-
-const items = computed(() => {
-  const notifications: {
-    id: string
-    title: string
-    detail: string
-    badge: string
-    color: 'error' | 'warning' | 'primary'
-    icon: string
-    to: string
-  }[] = []
-
-  for (const item of dashboard.value?.warranties ?? []) {
-    notifications.push({
-      id: `warranty-${item.id}`,
-      title: item.name,
-      detail: `${item.code} · garansi s/d ${formatDate(item.warranty_end)}`,
-      badge: item.days === 0 ? 'Hari ini' : `${item.days} hari`,
-      color: item.days <= 30 ? 'error' : 'warning',
-      icon: 'i-lucide-shield-alert',
-      to: assetPath(item)
-    })
-  }
-
-  for (const item of dashboard.value?.maintenance ?? []) {
-    notifications.push({
-      id: `maintenance-${item.id}`,
-      title: item.name,
-      detail: `${item.code} · maintenance terlambat`,
-      badge: `+${item.days_late} hari`,
-      color: 'error',
-      icon: 'i-lucide-calendar-clock',
-      to: assetPath(item)
-    })
-  }
-
-  for (const item of overview.value?.reminders ?? []) {
-    notifications.push({
-      id: `reminder-${item.id}`,
-      title: item.subscription || 'Langganan',
-      detail: `${item.days_before} hari sebelum jatuh tempo`,
-      badge: formatDate(item.due_on),
-      color: 'primary',
-      icon: 'i-lucide-badge-check',
-      to: '/subscriptions'
-    })
-  }
-
-  return notifications
+const { data } = useApiFetch<{ data: NotificationItem[] }>(`${config.public.apiBase}/notifications`, {
+  lazy: true,
+  server: false,
+  watch: [version]
 })
+
+const items = computed(() => (data.value?.data ?? []).map(item => ({
+  ...item,
+  color: item.tone,
+  icon: item.type === 'subscription'
+    ? 'i-lucide-badge-check'
+    : item.type === 'rental'
+      ? 'i-lucide-arrow-left-right'
+      : 'i-lucide-wrench'
+})))
 
 const count = computed(() => items.value.length)
 

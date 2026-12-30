@@ -13,6 +13,7 @@ use App\Http\Controllers\LabelPrintController;
 use App\Http\Controllers\LarkUserController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MaintenanceJobController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\PartImageController;
@@ -50,6 +51,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
     Route::put('/users/{user}', [UserController::class, 'update']);
     Route::delete('/users/{user}', [UserController::class, 'destroy']);
     Route::get('/lark/users', LarkUserController::class);
+    Route::get('/notifications', NotificationController::class);
 
     Route::middleware([EnsureMenuAccess::class])->group(function () {
         Route::get('/meta', [AssetController::class, 'meta']);

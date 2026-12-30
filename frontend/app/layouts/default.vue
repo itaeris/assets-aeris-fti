@@ -5,10 +5,12 @@ import { appMenuGroups, appMenus } from '~/utils/menus'
 const route = useRoute()
 const { user, logout } = useAuth()
 const { load: loadSettings } = useAppSettings()
+const { load: loadLarkUsers } = useLarkUsers()
 const initials = computed(() => (user.value?.name ?? 'SA').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase())
 
 onMounted(() => {
   loadSettings()
+  loadLarkUsers()
 })
 
 function menuByKey(key: typeof appMenus[number]['key']) {
@@ -19,10 +21,10 @@ function isMenuActive(to: string) {
   return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
 }
 
-const items = computed<NavigationMenuItem[]>(() => appMenuGroups.flatMap((group) => {
+const items = computed<NavigationMenuItem[]>(() => appMenuGroups.flatMap((group): NavigationMenuItem[] => {
   const children = group.items
     .map(menuByKey)
-    .filter(item => user.value?.menu_permissions.includes(item.key))
+    .filter(item => !!user.value?.menu_permissions.includes(item.key))
 
   if (!children.length) return []
 

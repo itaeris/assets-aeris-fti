@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Jobs\SyncLarkUsers;
+use App\Models\LarkUser;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Throwable;
@@ -14,14 +17,76 @@ class LarkDirectoryService
 {
     private const TOKEN_KEY = 'lark.tenant_token';
 
-    private const USERS_KEY = 'lark.directory.users';
+    private const SYNC_LOCK_KEY = 'lark.directory.sync';
+
+    private const STALE_MINUTES = 30;
 
     /**
      * @return list<array{open_id: string, name: string, email: string}>
      */
     public function users(): array
     {
-        return Cache::remember(self::USERS_KEY, now()->addMinutes(10), fn () => $this->fetchUsers());
+        if (! LarkUser::query()->exists()) {
+            $this->sync();
+        } elseif ($this->isStale()) {
+            SyncLarkUsers::dispatchAfterResponse();
+        }
+
+        return LarkUser::query()
+            ->orderBy('name')
+            ->get(['open_id', 'name', 'email'])
+            ->map(fn (LarkUser $user) => [
+                'open_id' => $user->open_id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ])
+            ->all();
+    }
+
+    public function sync(): int
+    {
+        $lock = Cache::lock(self::SYNC_LOCK_KEY, 120);
+
+        if (! $lock->get()) {
+            return LarkUser::query()->count();
+        }
+
+        try {
+            $remote = $this->fetchUsers();
+            if ($remote === []) {
+                return LarkUser::query()->count();
+            }
+
+            $syncedAt = now();
+
+            DB::transaction(function () use ($remote, $syncedAt) {
+                foreach ($remote as $user) {
+                    LarkUser::query()->updateOrCreate(
+                        ['open_id' => $user['open_id']],
+                        [
+                            'name' => $user['name'],
+                            'email' => $user['email'],
+                            'synced_at' => $syncedAt,
+                        ],
+                    );
+                }
+
+                LarkUser::query()
+                    ->whereNotIn('open_id', array_column($remote, 'open_id'))
+                    ->delete();
+            });
+
+            return count($remote);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function isStale(): bool
+    {
+        $syncedAt = LarkUser::query()->max('synced_at');
+
+        return $syncedAt === null || now()->subMinutes(self::STALE_MINUTES)->greaterThan($syncedAt);
     }
 
     /**

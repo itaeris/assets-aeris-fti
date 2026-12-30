@@ -1,9 +1,5 @@
 <script setup lang="ts">
-export type LarkUser = {
-  open_id: string
-  name: string
-  email: string
-}
+import type { LarkUser } from '~/composables/useLarkUsers'
 
 const model = defineModel<string>({ default: '' })
 
@@ -19,13 +15,11 @@ const emit = defineEmits<{
   select: [user: LarkUser]
 }>()
 
-const config = useRuntimeConfig()
-const { data, status, error } = useApiFetch<{ data: LarkUser[] }>(`${config.public.apiBase}/lark/users`, {
-  lazy: true,
-  server: false
-})
+const { users, status, load } = useLarkUsers()
 
-const users = computed(() => data.value?.data ?? [])
+onMounted(() => {
+  load()
+})
 
 const items = computed(() => {
   const rows = users.value.map(user => ({
@@ -72,7 +66,7 @@ const selected = computed({
 
 <template>
   <UInput
-    v-if="error || (status !== 'pending' && !users.length)"
+    v-if="status === 'error' || (status === 'ready' && !users.length)"
     v-model="model"
     class="w-full"
     :placeholder="placeholder"
@@ -82,8 +76,8 @@ const selected = computed({
     v-model="selected"
     :items="items"
     value-key="value"
-    :placeholder="status === 'pending' ? 'Memuat user Lark...' : placeholder"
-    :loading="status === 'pending'"
+    :placeholder="status === 'pending' || status === 'idle' ? 'Memuat user...' : placeholder"
+    :loading="status === 'pending' || status === 'idle'"
     :clear="clearable || undefined"
     :search-input="{ placeholder: 'Cari nama atau email' }"
     class="w-full"
