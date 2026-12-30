@@ -55,6 +55,11 @@ class InventoryCatalog
         return 'peripheral';
     }
 
+    public static function isShared(?string $category): bool
+    {
+        return in_array($category, ['Printer', 'Network', 'Server', 'UPS', 'Proyektor', 'Peripheral'], true);
+    }
+
     public static function assetCategoryFromPart(?string $category): ?string
     {
         $value = strtolower(trim((string) $category));

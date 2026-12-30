@@ -2,7 +2,7 @@
 import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
 import { barcodeFromStockSlug, hardwareAssetPath } from '~/utils/format'
-import { inventoryGroupForCategory, inventoryListPath } from '~/utils/inventory'
+import { inventoryGroupForCategory, inventoryListPath, isComputerCategory, needsAssignment } from '~/utils/inventory'
 import { companySelectItems, companyValue } from '~/utils/companyBrand'
 
 const route = useRoute()
@@ -74,6 +74,8 @@ watch(asset, (value) => {
 }, { immediate: true })
 
 const lists = computed(() => meta.value as Meta | null)
+const showComputerSpecs = computed(() => isComputerCategory(form.category))
+const showAssignment = computed(() => needsAssignment(form.category))
 
 async function save() {
   if (!asset.value) return
@@ -85,8 +87,8 @@ async function save() {
       body: {
         ...form,
         price: String(form.price).replace(/\D/g, '') ? Number(String(form.price).replace(/\D/g, '')) : null,
-        assigned_to: form.assigned_to || null,
-        status: form.assigned_to ? 'Dipakai' : form.status,
+        assigned_to: showAssignment.value ? (form.assigned_to || null) : null,
+        status: showAssignment.value && form.assigned_to ? 'Dipakai' : form.status,
         warranty_end: form.warranty_end || null,
         processor: form.processor || null,
         processor_type: form.processor_type || null,
@@ -100,7 +102,7 @@ async function save() {
     await syncImages('assets', asset.value.id, imageFiles.value, removedImages.value)
     bump()
     draft.clear()
-    toast.add({ title: 'Laptop diperbarui', color: 'success' })
+    toast.add({ title: 'Perangkat diperbarui', color: 'success' })
     await navigateTo(saved.placement === 'stock' ? inventoryListPath(saved) : hardwareAssetPath(saved, 'preview'))
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
@@ -152,24 +154,26 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Kategori">
           <USelect v-model="form.category" :items="lists?.categories ?? ['Laptop']" class="w-full" />
         </UFormField>
-        <UFormField label="Prosesor">
-          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
-        </UFormField>
-        <UFormField label="Tipe Prosesor">
-          <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
-        </UFormField>
-        <UFormField label="RAM">
-          <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
-        </UFormField>
-        <UFormField label="GPU">
-          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable />
-        </UFormField>
-        <UFormField label="Tipe GPU">
-          <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
-        </UFormField>
-        <UFormField label="Storage">
-          <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
-        </UFormField>
+        <template v-if="showComputerSpecs">
+          <UFormField label="Prosesor">
+            <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
+          </UFormField>
+          <UFormField label="Tipe Prosesor">
+            <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
+          </UFormField>
+          <UFormField label="RAM">
+            <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
+          </UFormField>
+          <UFormField label="GPU">
+            <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable />
+          </UFormField>
+          <UFormField label="Tipe GPU">
+            <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
+          </UFormField>
+          <UFormField label="Storage">
+            <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
+          </UFormField>
+        </template>
         <UFormField label="Barcode">
           <UInput v-model="form.barcode" class="w-full font-mono" />
         </UFormField>
@@ -188,7 +192,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <UFormField label="Divisi">
           <CreatableSelect v-model="form.department" :options="lists?.departments ?? departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
         </UFormField>
-        <UFormField label="Pengguna" class="sm:col-span-2">
+        <UFormField v-if="showAssignment" label="Pengguna" class="sm:col-span-2">
           <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika masih di stok" />
         </UFormField>
         <UFormField label="Lokasi" class="sm:col-span-2">

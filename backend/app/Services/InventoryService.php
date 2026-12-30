@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\Part;
 use App\Support\AppSettings;
 use App\Support\AssetCatalog;
+use App\Support\InventoryCatalog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -93,6 +94,7 @@ class InventoryService
     public function create(array $data): Asset
     {
         return DB::transaction(function () use ($data) {
+            $data = $this->withoutSharedAssignment($data);
             $code = $this->nextCode();
             $assigned = filled($data['assigned_to'] ?? null);
 
@@ -128,6 +130,7 @@ class InventoryService
     public function update(Asset $asset, array $data): Asset
     {
         return DB::transaction(function () use ($asset, $data) {
+            $data = $this->withoutSharedAssignment($data);
             $previousStatus = $asset->status;
             $previousAssignee = $asset->assigned_to;
 
@@ -187,6 +190,19 @@ class InventoryService
 
             return $asset->load('activities');
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withoutSharedAssignment(array $data): array
+    {
+        if (InventoryCatalog::isShared($data['category'] ?? null)) {
+            $data['assigned_to'] = null;
+        }
+
+        return $data;
     }
 
     private function attributes(array $data): array

@@ -55,6 +55,44 @@ class InventoryCategoryTest extends TestCase
             ->assertJsonPath('category', 'Monitor');
     }
 
+    public function test_overview_counts_monitor_and_ups_separately_from_laptops(): void
+    {
+        $this->actingAsAdmin();
+        Asset::factory()->assigned()->create(['category' => 'Laptop', 'serial' => 'LP-OV-1']);
+        Asset::factory()->create(['category' => 'Monitor', 'serial' => 'MON-OV-1', 'placement' => 'stock']);
+        Asset::factory()->assigned()->create(['category' => 'UPS', 'serial' => 'UPS-OV-1']);
+
+        $this->getJson('/api/overview')
+            ->assertOk()
+            ->assertJsonPath('assets_by_category.0.name', 'Laptop/PC')
+            ->assertJsonPath('assets_by_category.0.total', 1)
+            ->assertJsonPath('assets_by_category.1.name', 'Monitor')
+            ->assertJsonPath('assets_by_category.1.stock', 1)
+            ->assertJsonPath('assets_by_category.5.name', 'UPS')
+            ->assertJsonPath('assets_by_category.5.in_use', 1);
+    }
+
+    public function test_shared_network_asset_ignores_user_assignment(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->postJson('/api/assets', [
+            'name' => 'Router Mikrotik RouterBoard RB-450GX4',
+            'category' => 'Network',
+            'brand' => 'Mikrotik',
+            'serial' => 'NET-SHARE-001',
+            'status' => 'Tersedia',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'assigned_to' => 'Dwiki Arlian Maulana',
+            'location' => 'Warehouse',
+            'purchase_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('assigned_to', null)
+            ->assertJsonPath('placement', 'stock');
+    }
+
     public function test_returns_403_when_user_cannot_access_monitor_menu(): void
     {
         $user = User::factory()->create([

@@ -26,3 +26,11 @@ export function inventoryListPath(asset: { category?: string | null }) {
 export function isComputerCategory(category?: string | null) {
   return category === 'Laptop' || category === 'PC Desktop'
 }
+
+export function isSharedCategory(category?: string | null) {
+  return ['Printer', 'Network', 'Server', 'UPS', 'Proyektor', 'Peripheral'].includes(category ?? '')
+}
+
+export function needsAssignment(category?: string | null) {
+  return !isSharedCategory(category)
+}

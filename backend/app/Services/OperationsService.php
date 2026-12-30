@@ -13,6 +13,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionReminder;
 use App\Support\AppSettings;
+use App\Support\InventoryCatalog;
 use App\Support\OperationsCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -54,6 +55,8 @@ class OperationsService
             ->map(fn ($row) => ['name' => $row->department, 'count' => (int) $row->total])
             ->all();
 
+        $assetsByCategory = $this->assetsByCategory();
+
         $rate = $this->usdRate();
         $softwareByDivision = Subscription::query()
             ->with('payments')
@@ -78,6 +81,7 @@ class OperationsService
                 'repairs' => $repairs,
             ],
             'devices_by_division' => $devicesByDivision,
+            'assets_by_category' => $assetsByCategory,
             'parts_by_category' => $partsByCategory,
             'software_by_division' => $softwareByDivision,
             'reminders' => SubscriptionReminder::query()
@@ -93,6 +97,33 @@ class OperationsService
                 ])
                 ->all(),
         ];
+    }
+
+    /**
+     * @return list<array{key: string, name: string, total: int, in_use: int, stock: int}>
+     */
+    private function assetsByCategory(): array
+    {
+        $rows = Asset::query()
+            ->selectRaw('category, placement, count(*) as total')
+            ->whereIn('placement', ['stock', 'assigned', 'repair', 'rented'])
+            ->groupBy('category', 'placement')
+            ->get();
+
+        return collect(InventoryCatalog::GROUPS)
+            ->map(function (array $group, string $key) use ($rows) {
+                $matched = $rows->filter(fn ($row) => in_array($row->category, $group['categories'], true));
+
+                return [
+                    'key' => $key,
+                    'name' => $group['label'],
+                    'total' => (int) $matched->sum('total'),
+                    'in_use' => (int) $matched->whereIn('placement', ['assigned', 'rented'])->sum('total'),
+                    'stock' => (int) $matched->where('placement', 'stock')->sum('total'),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     private function usdRate(): float

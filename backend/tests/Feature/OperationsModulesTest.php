@@ -200,7 +200,11 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('kpis.in_use', 1)
             ->assertJsonPath('kpis.subscriptions', 1)
             ->assertJsonPath('parts_by_category.0.name', 'HDD')
-            ->assertJsonPath('parts_by_category.0.quantity', 3);
+            ->assertJsonPath('parts_by_category.0.quantity', 3)
+            ->assertJsonPath('assets_by_category.0.key', 'laptop-pc')
+            ->assertJsonPath('assets_by_category.0.total', 2)
+            ->assertJsonPath('assets_by_category.0.in_use', 1)
+            ->assertJsonPath('assets_by_category.0.stock', 1);
     }
 
     public function test_rental_removes_laptop_from_stock_and_return_restores_it(): void

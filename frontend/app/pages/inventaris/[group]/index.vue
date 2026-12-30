@@ -2,7 +2,7 @@
 import type { Asset, Page } from '~/types/inventory'
 import { assetSpecs, formatDate, inventoryAssetPath } from '~/utils/format'
 import { companyBrand, companyFilterItems } from '~/utils/companyBrand'
-import { inventoryGroupByKey, isComputerCategory } from '~/utils/inventory'
+import { inventoryGroupByKey, isComputerCategory, needsAssignment } from '~/utils/inventory'
 
 const route = useRoute()
 const { apiBase, version, send, toast } = useOperations()
@@ -15,6 +15,7 @@ const placement = ref('all')
 const { list } = useAppSettings()
 
 const group = computed(() => inventoryGroupByKey(String(route.params.group)))
+const showAssignment = computed(() => needsAssignment(group.value?.categories[0]))
 const locationFilterItems = computed(() => [{ label: 'Semua lokasi', value: 'all' }, ...list('locations').map(value => ({ label: value, value }))])
 const placementItems = [
   { label: 'Semua status', value: 'all' },
@@ -82,10 +83,10 @@ useSeoMeta({ title: () => `${group.value?.label ?? 'Inventaris'} · Space Asset`
       <div class="flex flex-col gap-3 border-b border-default p-4 sm:flex-row sm:items-center sm:p-5">
         <p class="text-sm text-dimmed">{{ data?.meta.total ?? 0 }} perangkat</p>
         <div class="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row">
-          <USelect v-model="placement" :items="placementItems" class="w-full sm:w-40" />
+          <USelect v-if="showAssignment" v-model="placement" :items="placementItems" class="w-full sm:w-40" />
           <USelect v-model="company" :items="companyFilterItems" class="w-full sm:w-44" />
           <USelect v-model="location" :items="locationFilterItems" class="w-full sm:w-44" />
-          <UInput v-model="search" icon="i-lucide-search" placeholder="Cari nama, serial, barcode, pemegang..." class="w-full sm:w-72" />
+          <UInput v-model="search" icon="i-lucide-search" :placeholder="showAssignment ? 'Cari nama, serial, barcode, pemegang...' : 'Cari nama, serial, barcode...'" class="w-full sm:w-72" />
         </div>
       </div>
       <div class="overflow-x-auto">
@@ -93,7 +94,7 @@ useSeoMeta({ title: () => `${group.value?.label ?? 'Inventaris'} · Space Asset`
           <thead class="border-b border-default text-highlighted">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>
-              <th class="px-4 py-3.5 font-semibold">Pemegang</th>
+              <th v-if="showAssignment" class="px-4 py-3.5 font-semibold">Pemegang</th>
               <th class="px-4 py-3.5 font-semibold">Serial number</th>
               <th v-if="isComputerCategory(group.categories[0])" class="px-4 py-3.5 font-semibold">Spesifikasi</th>
               <th class="px-4 py-3.5 font-semibold">Brand</th>
@@ -106,7 +107,7 @@ useSeoMeta({ title: () => `${group.value?.label ?? 'Inventaris'} · Space Asset`
           </thead>
           <tbody>
             <tr v-if="!data?.data.length">
-              <td :colspan="isComputerCategory(group.categories[0]) ? 10 : 9" class="px-4 py-12 text-center text-dimmed">Belum ada {{ group.label }}.</td>
+              <td :colspan="(isComputerCategory(group.categories[0]) ? 10 : 9) - (showAssignment ? 0 : 1)" class="px-4 py-12 text-center text-dimmed">Belum ada {{ group.label }}.</td>
             </tr>
             <tr
               v-for="asset in data?.data"
@@ -123,7 +124,7 @@ useSeoMeta({ title: () => `${group.value?.label ?? 'Inventaris'} · Space Asset`
                   </div>
                 </div>
               </td>
-              <td class="px-4 py-3">{{ asset.assigned_to || 'Stok' }}</td>
+              <td v-if="showAssignment" class="px-4 py-3">{{ asset.assigned_to || 'Stok' }}</td>
               <td class="px-4 py-3 font-mono text-xs">{{ asset.serial }}</td>
               <td v-if="isComputerCategory(group.categories[0])" class="max-w-48 truncate px-4 py-3 text-muted">{{ assetSpecs(asset) }}</td>
               <td class="px-4 py-3">{{ companyBrand(asset.company).label }}</td>

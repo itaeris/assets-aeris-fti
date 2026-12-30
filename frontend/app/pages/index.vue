@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Overview } from '~/types/operations'
 import { rupiah, rupiahShort } from '~/utils/format'
+import { inventoryGroupByKey } from '~/utils/inventory'
 
 const { apiBase, version } = useOperations()
 const today = useState('dashboard-today', () => new Date().toLocaleDateString('id-ID', {
@@ -37,12 +38,12 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
         <UCard>
           <p class="text-xs text-muted sm:text-sm">Dipakai karyawan</p>
           <p class="mt-2 text-2xl font-bold sm:text-3xl">{{ overview.kpis.in_use }}</p>
-          <p class="mt-2 text-xs text-dimmed">Laptop/perangkat aktif</p>
+          <p class="mt-2 text-xs text-dimmed">Perangkat aktif di karyawan</p>
         </UCard>
         <UCard>
-          <p class="text-xs text-muted sm:text-sm">Stok laptop</p>
+          <p class="text-xs text-muted sm:text-sm">Stok inventaris</p>
           <p class="mt-2 text-2xl font-bold sm:text-3xl">{{ overview.kpis.stock }}</p>
-          <p class="mt-2 text-xs text-dimmed">Laptop siap dipakai atau dipinjam</p>
+          <p class="mt-2 text-xs text-dimmed">Siap dipakai atau dipinjam</p>
         </UCard>
         <UCard>
           <p class="text-xs text-muted sm:text-sm">Stok part</p>
@@ -62,6 +63,25 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
       </div>
 
       <OverviewCharts :overview="overview" />
+
+      <UCard :ui="{ body: 'p-0 sm:p-0' }">
+        <div class="border-b border-default px-4 py-3 font-semibold sm:px-5">Inventaris per kategori</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4">
+          <NuxtLink
+            v-for="item in overview.assets_by_category"
+            :key="item.key"
+            :to="`/inventaris/${item.key}`"
+            class="border-b border-default p-4 hover:bg-elevated sm:border-e sm:p-5 sm:nth-[4n]:border-e-0"
+          >
+            <div class="flex items-center gap-2 text-sm text-muted">
+              <UIcon :name="inventoryGroupByKey(item.key)?.icon ?? 'i-lucide-box'" class="size-4" />
+              <span>{{ item.name }}</span>
+            </div>
+            <p class="mt-2 text-2xl font-bold tracking-tight">{{ item.total }}</p>
+            <p class="mt-1 text-xs text-dimmed">{{ item.in_use }} dipakai · {{ item.stock }} stok</p>
+          </NuxtLink>
+        </div>
+      </UCard>
 
       <div class="grid gap-4 lg:grid-cols-2">
         <UCard :ui="{ body: 'p-0 sm:p-0' }">

@@ -41,7 +41,7 @@ async function render() {
   make(laptopEl.value, {
     type: 'doughnut',
     data: {
-      labels: ['Dipakai karyawan', 'Stok laptop'],
+      labels: ['Dipakai karyawan', 'Stok inventaris'],
       datasets: [{
         data: [props.overview.kpis.in_use, props.overview.kpis.stock],
         backgroundColor: ['#3b82f6', '#10b981'],
@@ -87,8 +87,8 @@ onBeforeUnmount(() => destroy())
 <template>
   <div class="grid gap-4 lg:grid-cols-2">
     <UCard>
-      <h2 class="font-semibold">Stok laptop</h2>
-      <p class="mb-4 text-xs text-dimmed">Laptop yang dipakai dibanding yang masih di stok</p>
+      <h2 class="font-semibold">Inventaris hardware</h2>
+      <p class="mb-4 text-xs text-dimmed">Perangkat yang dipakai dibanding yang masih di stok</p>
       <div class="relative mx-auto h-56 max-w-sm">
         <canvas ref="laptopEl" />
       </div>

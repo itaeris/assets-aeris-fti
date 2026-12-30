@@ -7,6 +7,7 @@ export interface Overview {
     repairs: number
   }
   devices_by_division: { name: string, count: number }[]
+  assets_by_category: { key: string, name: string, total: number, in_use: number, stock: number }[]
   parts_by_category: { name: string, quantity: number }[]
   software_by_division: { name: string, monthly: number, yearly: number }[]
   reminders: { id: number, days_before: number, due_on: string, subscription: string | null }[]

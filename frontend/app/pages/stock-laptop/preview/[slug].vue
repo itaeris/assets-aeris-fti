@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Asset } from '~/types/inventory'
 import { assetSpecs, barcodeFromStockSlug, formatDate, formatPrice, hardwareAssetPath, rupiah, stockLaptopPath } from '~/utils/format'
-import { inventoryGroupForCategory, inventoryListPath, isComputerCategory } from '~/utils/inventory'
+import { inventoryGroupForCategory, inventoryListPath, isComputerCategory, needsAssignment } from '~/utils/inventory'
 import { labelQrPayload, printNiimbotLabel, qrPng } from '~/utils/niimbotLabel'
 
 const route = useRoute()
@@ -174,7 +174,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
     <ImageGallery :images="asset.images" kind="assets" :owner-id="asset.id" />
 
     <div class="grid gap-4 lg:grid-cols-2 lg:items-stretch">
-      <UCard class="h-full">
+      <UCard v-if="needsAssignment(asset.category)" class="h-full">
         <p class="text-xs text-dimmed">Assignment</p>
         <p class="mt-1 text-xl font-bold tracking-tight">{{ assignee }}</p>
         <p class="mt-1 text-sm text-muted">

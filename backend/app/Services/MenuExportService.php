@@ -55,7 +55,7 @@ class MenuExportService
         $overview = $this->operations->overview();
         $rows = [
             ['Ringkasan', 'Dipakai karyawan', $overview['kpis']['in_use'], ''],
-            ['Ringkasan', 'Stok laptop', $overview['kpis']['stock'], ''],
+            ['Ringkasan', 'Stok inventaris', $overview['kpis']['stock'], ''],
             ['Ringkasan', 'Stok part', $overview['kpis']['part_stock'], ''],
             ['Ringkasan', 'Langganan software', $overview['kpis']['subscriptions'], ''],
             ['Ringkasan', 'Sedang diperbaiki', $overview['kpis']['repairs'], ''],
@@ -63,6 +63,10 @@ class MenuExportService
 
         foreach ($overview['devices_by_division'] as $item) {
             $rows[] = ['Perangkat per divisi', $item['name'], $item['count'], ''];
+        }
+
+        foreach ($overview['assets_by_category'] as $item) {
+            $rows[] = ['Inventaris per kategori', $item['name'], $item['total'], $item['in_use'].' dipakai · '.$item['stock'].' stok'];
         }
 
         foreach ($overview['parts_by_category'] as $item) {

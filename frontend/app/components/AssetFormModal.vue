@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Meta } from '~/types/inventory'
 import { companySelectItems, companyValue } from '~/utils/companyBrand'
+import { isComputerCategory, needsAssignment } from '~/utils/inventory'
 
 import type { MediaImage } from '~/types/media'
 
@@ -85,14 +86,15 @@ watch(formOpen, (open) => {
 })
 
 const lists = computed(() => meta.value as Meta | null)
-const showComputerSpecs = computed(() => form.category === 'Laptop' || form.category === 'PC Desktop')
+const showComputerSpecs = computed(() => isComputerCategory(form.category))
+const showAssignment = computed(() => needsAssignment(form.category))
 
 async function submit() {
   saving.value = true
   error.value = ''
   try {
     const priceDigits = String(form.price).replace(/\D/g, '')
-    const body = { ...form, price: priceDigits ? Number(priceDigits) : null, assigned_to: form.assigned_to || null, warranty_end: form.warranty_end || null, processor: form.processor || null, processor_type: form.processor_type || null, ram: form.ram || null, storage: form.storage || null, gpu: form.gpu || null, gpu_type: form.gpu_type || null, barcode: form.barcode || null }
+    const body = { ...form, price: priceDigits ? Number(priceDigits) : null, assigned_to: showAssignment.value ? (form.assigned_to || null) : null, warranty_end: form.warranty_end || null, processor: form.processor || null, processor_type: form.processor_type || null, ram: form.ram || null, storage: form.storage || null, gpu: form.gpu || null, gpu_type: form.gpu_type || null, barcode: form.barcode || null }
     const id = editing.value?.id
     const saved = await apiFetch<{ id?: number, data?: { id: number } }>(id ? `${config.public.apiBase}/assets/${id}` : `${config.public.apiBase}/assets`, {
       method: id ? 'PUT' : 'POST',
@@ -174,7 +176,7 @@ async function submit() {
         <UFormField label="Divisi">
           <CreatableSelect v-model="form.department" :options="lists?.departments ?? departments" storage-key="asset-departments" placeholder="Pilih atau tambah divisi" :clearable="false" deletable />
         </UFormField>
-        <UFormField label="Pengguna">
+        <UFormField v-if="showAssignment" label="Pengguna">
           <LarkUserSelect v-model="form.assigned_to" clearable placeholder="Kosongkan jika belum di-assign" />
         </UFormField>
         <UFormField label="Lokasi">
