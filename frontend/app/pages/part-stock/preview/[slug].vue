@@ -177,11 +177,7 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
           <UButton class="shrink-0" icon="i-lucide-printer" label="Cetak label" :loading="printing" @click="printLabel" />
         </div>
 
-        <div class="mt-4 flex justify-center overflow-hidden rounded-2xl bg-muted p-4">
-          <div class="origin-center scale-100 sm:scale-[1.5]">
-            <NiimbotLabel :qr="qrSrc" :code="labelCode" :company="part.company" />
-          </div>
-        </div>
+        <NiimbotLabelPreview :qr="qrSrc" :code="labelCode" :company="part.company" />
 
         <PrintLogList :logs="part.print_logs" />
       </UCard>
