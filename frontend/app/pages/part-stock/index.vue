@@ -7,12 +7,13 @@ import { companyBrand, companyFilterItems, companySelectItems, companyValue } fr
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
 const { syncImages } = useMedia()
+const { current, defaultCompany, list } = useAppSettings()
 const imageFiles = ref<File[]>([])
 const removedImages = ref<MediaImage[]>([])
 const search = ref('')
 const location = ref('all')
 const company = ref('all')
-const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
+const locationFilterItems = computed(() => [{ label: 'Semua lokasi', value: 'all' }, ...list('locations').map(value => ({ label: value, value }))])
 const open = ref(false)
 const today = new Date().toISOString().slice(0, 10)
 const form = reactive({ name: '', serial: '', category: 'RAM', company: companyValue('aeris'), spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
@@ -31,7 +32,8 @@ const { data, status } = useApiFetch<{ data: Part[] }>(`${apiBase}/parts`, {
 
 function startCreate() {
   if (!draft.restore()) {
-    Object.assign(form, { name: '', serial: '', category: 'RAM', company: companyValue('aeris'), spec: '', quantity: 1, location: 'Warehouse', assigned_to: '', purchase_date: today, notes: '' })
+    const defaults = current()
+    Object.assign(form, { name: '', serial: '', category: defaults.default_part_category, company: defaultCompany(), spec: '', quantity: 1, location: defaults.default_location, assigned_to: '', purchase_date: today, notes: '' })
     imageFiles.value = []
     removedImages.value = []
   }
@@ -68,7 +70,17 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Part Stock</h1>
         <p class="mt-1 text-sm text-muted">Part cadangan sebelum dipasang ke perangkat karyawan.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Tambah part" @click="startCreate" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons
+          menu="part-stock"
+          :query="{
+            search: search || undefined,
+            location: location === 'all' ? undefined : location,
+            company: company === 'all' ? undefined : company
+          }"
+        />
+        <UButton icon="i-lucide-plus" label="Tambah part" @click="startCreate" />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -81,7 +93,7 @@ useSeoMeta({ title: 'Part Stock · Space Asset' })
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[56rem] text-left text-sm">
           <thead class="border-b border-default text-highlighted">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Part</th>

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Asset;
+use App\Support\AppSettings;
 use App\Support\AssetCatalog;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,7 @@ class AssetRequest extends FormRequest
         }
 
         if (! filled($this->input('company'))) {
-            $this->merge(['company' => 'aeris']);
+            $this->merge(['company' => AppSettings::get('default_company', 'aeris')]);
         }
     }
 
@@ -32,7 +33,7 @@ class AssetRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:150'],
-            'category' => ['required', Rule::in(AssetCatalog::CATEGORIES)],
+            'category' => ['required', Rule::in(AppSettings::list('categories'))],
             'brand' => ['required', 'string', 'max:64'],
             'company' => ['nullable', 'string', Rule::in(array_keys(AssetCatalog::COMPANIES))],
             'specs' => ['nullable', 'string', 'max:500'],

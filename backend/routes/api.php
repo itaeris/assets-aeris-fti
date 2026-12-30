@@ -4,6 +4,7 @@ use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetImageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExchangeRateController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HardwareAssetController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\PartInstallationController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\RentalController;
 use App\Http\Controllers\RepairController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StockLaptopController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TrashController;
@@ -36,6 +38,11 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::put('/password', [PasswordController::class, 'update']);
 
+    Route::get('/settings', [SettingsController::class, 'show']);
+    Route::put('/settings', [SettingsController::class, 'update']);
+    Route::post('/settings/options', [SettingsController::class, 'addOption']);
+    Route::delete('/settings/options', [SettingsController::class, 'removeOption']);
+
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
     Route::put('/users/{user}', [UserController::class, 'update']);
@@ -46,6 +53,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::get('/meta', [AssetController::class, 'meta']);
         Route::get('/dashboard', [AssetController::class, 'dashboard']);
         Route::get('/overview', OverviewController::class);
+        Route::get('/exports/{menu}', ExportController::class)->where('menu', '[a-z0-9-]+');
         Route::get('/assets/export', [AssetController::class, 'export']);
         Route::get('/assets', [AssetController::class, 'index']);
         Route::post('/assets', [AssetController::class, 'store']);

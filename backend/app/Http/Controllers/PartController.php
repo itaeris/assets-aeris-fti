@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Part;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
+use App\Support\AppSettings;
 use App\Support\AssetCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -106,7 +107,7 @@ class PartController extends Controller
             'company' => ['nullable', 'string', Rule::in(array_keys(AssetCatalog::COMPANIES))],
             'spec' => ['nullable', 'string', 'max:150'],
             'quantity' => ['required', 'integer', 'min:0'],
-            'location' => ['nullable', Rule::in(AssetCatalog::LOCATIONS)],
+            'location' => ['nullable', Rule::in(AppSettings::list('locations'))],
             'assigned_to' => ['nullable', 'string', 'max:120'],
             'purchase_date' => ['required', 'date', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:255'],
@@ -116,7 +117,7 @@ class PartController extends Controller
         ]);
 
         $data['assigned_to'] = filled($data['assigned_to'] ?? null) ? $data['assigned_to'] : null;
-        $data['company'] = $data['company'] ?? 'aeris';
+        $data['company'] = $data['company'] ?? AppSettings::get('default_company', 'aeris');
 
         return $data;
     }

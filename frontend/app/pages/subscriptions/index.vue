@@ -3,6 +3,7 @@ import type { ExchangeRate, Subscription, SubscriptionPayment } from '~/types/op
 import { dollar, formatDate, formatMoney, parseMoney, rupiah, subscriptionPath } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
+const { current } = useAppSettings()
 const { confirmDelete } = useConfirmDelete()
 const view = ref('monthly')
 const open = ref(false)
@@ -15,16 +16,17 @@ const payForm = reactive({
 })
 
 function blankForm() {
+  const defaults = current()
   return {
     name: '',
     vendor: '',
     website_url: '',
     usage_reason: '',
-    department: 'IT',
+    department: defaults.default_department,
     billing_cycle: 'monthly' as 'monthly' | 'yearly',
     cost_mode: 'fixed' as 'fixed' | 'variable',
-    currency: 'IDR' as 'IDR' | 'USD',
-    payment_method: 'cc' as 'cc' | 'va' | 'qris',
+    currency: defaults.default_currency,
+    payment_method: defaults.default_payment_method,
     amount: '' as number | string,
     started_on: today,
     notes: ''
@@ -192,10 +194,13 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           </template>
         </p>
       </div>
-      <UButton icon="i-lucide-plus" label="Tambah langganan" @click="startCreate" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons menu="subscriptions" :query="{ view }" />
+        <UButton icon="i-lucide-plus" label="Tambah langganan" @click="startCreate" />
+      </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <UCard>
         <div class="flex items-start justify-between gap-2">
           <p class="text-xs text-dimmed">Monthly Cost</p>
@@ -210,7 +215,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           />
         </div>
         <USkeleton v-if="!data" class="mt-2 h-8 w-36" />
-        <p v-else class="mt-1 text-2xl font-bold">{{ formatTotal(data.monthly_cost) }}</p>
+        <p v-else class="mt-1 break-words text-xl font-bold sm:text-2xl">{{ formatTotal(data.monthly_cost) }}</p>
       </UCard>
       <UCard>
         <div class="flex items-start justify-between gap-2">
@@ -226,11 +231,13 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           />
         </div>
         <USkeleton v-if="!data" class="mt-2 h-8 w-40" />
-        <p v-else class="mt-1 text-2xl font-bold">{{ formatTotal(data.yearly_cost) }}</p>
+        <p v-else class="mt-1 break-words text-xl font-bold sm:text-2xl">{{ formatTotal(data.yearly_cost) }}</p>
       </UCard>
     </div>
 
-    <UTabs v-model="view" :items="tabs" color="neutral" variant="link" />
+    <div class="-mx-1 overflow-x-auto px-1">
+      <UTabs v-model="view" :items="tabs" color="neutral" variant="link" :ui="{ list: 'min-w-max' }" />
+    </div>
 
     <UCard v-if="tableLoading" :ui="{ body: 'p-0 sm:p-0' }">
       <div class="divide-y divide-default">
@@ -250,7 +257,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
     <UCard v-else-if="view === 'payments'" :ui="{ body: 'p-0 sm:p-0' }">
       <div class="border-b border-default px-4 py-3 font-semibold">Pembayaran tahun ini</div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[36rem] text-left text-sm">
           <tbody>
             <tr v-if="!data?.paid?.length"><td class="px-4 py-8 text-center text-dimmed">Belum ada pembayaran.</td></tr>
             <tr v-for="row in data?.paid" :key="row.id" class="border-b border-default last:border-0">
@@ -263,7 +270,7 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
       </div>
       <div class="border-y border-default px-4 py-3 font-semibold">Perkiraan tagihan sampai akhir tahun</div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[36rem] text-left text-sm">
           <tbody>
             <tr v-if="!data?.forecast?.length"><td class="px-4 py-8 text-center text-dimmed">Tidak ada tagihan tersisa tahun ini.</td></tr>
             <tr v-for="row in data?.forecast" :key="row.id" class="border-b border-default last:border-0">
@@ -280,7 +287,8 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
     </UCard>
 
     <UCard v-else-if="view === 'history'" :ui="{ body: 'p-0 sm:p-0' }">
-      <table class="w-full text-left text-sm">
+      <div class="overflow-x-auto">
+      <table class="w-full min-w-[28rem] text-left text-sm">
         <tbody>
           <tr v-if="!history.length"><td class="px-4 py-12 text-center text-dimmed">Belum ada riwayat pembayaran.</td></tr>
           <tr v-for="row in history" :key="row.id" class="border-b border-default last:border-0">
@@ -290,11 +298,12 @@ useSeoMeta({ title: 'Subscription & Licenses · Space Asset' })
           </tr>
         </tbody>
       </table>
+      </div>
     </UCard>
 
     <UCard v-else :ui="{ body: 'p-0 sm:p-0' }">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[36rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Langganan</th>

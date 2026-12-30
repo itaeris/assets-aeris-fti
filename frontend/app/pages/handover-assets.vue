@@ -4,6 +4,7 @@ import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
+const { current } = useAppSettings()
 const open = ref(false)
 const form = reactive({
   asset_id: undefined as number | undefined,
@@ -65,12 +66,15 @@ useSeoMeta({ title: 'Handover Assets · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Handover Assets</h1>
         <p class="mt-1 text-sm text-muted">Serah terima pengembalian perangkat. Resign menonaktifkan akun dan mengembalikan aset lain milik karyawan.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Catat handover" @click="draft.restore(); open = true" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons menu="handover-assets" />
+        <UButton icon="i-lucide-plus" label="Catat handover" @click="() => { if (!draft.restore()) { form.department = current().default_department; form.reason = current().lists.handover_reasons[0] ?? 'Resign' } open = true }" />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>

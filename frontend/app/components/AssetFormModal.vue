@@ -9,6 +9,7 @@ const toast = useToast()
 const { formOpen, editing, bump } = useInventory()
 const { data: meta } = useMetaData()
 const { syncImages } = useMedia()
+const { current, defaultCompany, warrantyEnd } = useAppSettings()
 
 const error = ref('')
 const saving = ref(false)
@@ -17,13 +18,12 @@ const imageFiles = ref<File[]>([])
 const removedImages = ref<MediaImage[]>([])
 
 function blank() {
-  const end = new Date()
-  end.setFullYear(end.getFullYear() + 3)
+  const defaults = current()
   return {
     name: '',
-    category: 'Laptop',
+    category: defaults.lists.categories[0] ?? 'Laptop',
     brand: '',
-    company: companyValue('aeris'),
+    company: defaultCompany(),
     processor: '',
     processor_type: '',
     ram: '',
@@ -33,13 +33,13 @@ function blank() {
     barcode: '',
     serial: '',
     price: '',
-    status: 'Tersedia',
-    condition: 'Baik',
-    department: 'IT',
+    status: defaults.default_status,
+    condition: defaults.default_condition,
+    department: defaults.default_department,
     assigned_to: '',
-    location: 'Warehouse',
+    location: defaults.default_location,
     purchase_date: today,
-    warranty_end: end.toISOString().slice(0, 10)
+    warranty_end: warrantyEnd()
   }
 }
 

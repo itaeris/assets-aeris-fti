@@ -160,14 +160,7 @@ useSeoMeta({ title: 'Pengaturan · Space Asset' })
 
     <UTabs v-model="tab" :items="tabs" color="neutral" variant="link">
       <template #umum>
-        <UCard class="mt-4">
-          <dl class="space-y-3 text-sm">
-            <div class="flex justify-between gap-4"><dt class="text-dimmed">Database</dt><dd>MySQL · asetdb</dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-dimmed">Cache</dt><dd>Redis · ringkasan dashboard 10 menit</dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-dimmed">API</dt><dd class="font-mono text-xs">127.0.0.1:8000/api</dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-dimmed">Tampilan</dt><dd>Terang / gelap dari tombol di navbar</dd></div>
-          </dl>
-        </UCard>
+        <SettingsUmum />
       </template>
 
       <template #profile>
@@ -204,7 +197,8 @@ useSeoMeta({ title: 'Pengaturan · Space Asset' })
             <UButton icon="i-lucide-plus" label="Tambah user" @click="startCreateUser" />
           </div>
           <UCard :ui="{ body: 'p-0 sm:p-0' }">
-            <table class="w-full text-left text-sm">
+            <div class="overflow-x-auto">
+            <table class="w-full min-w-[40rem] text-left text-sm">
               <thead class="border-b border-default">
                 <tr>
                   <th class="px-4 py-3 font-semibold">Nama</th>
@@ -233,6 +227,7 @@ useSeoMeta({ title: 'Pengaturan · Space Asset' })
                 </tr>
               </tbody>
             </table>
+            </div>
           </UCard>
         </div>
       </template>

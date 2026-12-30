@@ -39,6 +39,7 @@ class MenuCatalog
         return match (true) {
             $path === 'dashboard' => [],
             $path === 'overview' => ['overview'],
+            str_starts_with($path, 'exports/') => [substr($path, strlen('exports/'))],
             $path === 'meta' => ['overview', 'stock-laptop', 'hardware-asset'],
             str_starts_with($path, 'stock-laptops') => ['stock-laptop'],
             str_starts_with($path, 'hardware-assets') => ['hardware-asset'],

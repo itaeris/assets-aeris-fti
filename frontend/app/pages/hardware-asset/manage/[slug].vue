@@ -235,7 +235,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <h2 class="text-base font-semibold">History perbaikan</h2>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[32rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3 font-semibold">Vendor</th>

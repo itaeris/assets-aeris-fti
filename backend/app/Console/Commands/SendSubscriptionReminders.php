@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('subscriptions:remind')]
-#[Description('Send subscription renewal reminders at 30, 14, and 7 days before due date')]
+#[Description('Send subscription renewal reminders using the days configured in settings')]
 class SendSubscriptionReminders extends Command
 {
     public function handle(OperationsService $operations): int

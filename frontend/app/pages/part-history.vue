@@ -70,12 +70,15 @@ useSeoMeta({ title: 'Part History · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Part History</h1>
         <p class="mt-1 text-sm text-muted">Riwayat pemasangan part ke laptop karyawan.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Catat pemasangan" @click="startCreate" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons menu="part-history" />
+        <UButton icon="i-lucide-plus" label="Catat pemasangan" @click="startCreate" />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Part</th>

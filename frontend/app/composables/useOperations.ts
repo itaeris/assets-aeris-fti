@@ -41,6 +41,7 @@ export const handoverReasons = ['Resign', 'Lainnya']
 export const repairStatuses = ['Dalam proses', 'Tidak bisa diperbaiki']
 
 export function locationItems(current?: string | null) {
-  if (current && !locations.includes(current)) return [current, ...locations]
-  return locations
+  const items = useAppSettings().list('locations', locations)
+  if (current && !items.includes(current)) return [current, ...items]
+  return items
 }

@@ -74,7 +74,7 @@ useSeoMeta({ title: () => subscription.value ? `${subscription.value.name} · Sp
         </div>
         <p class="mt-1 text-sm text-dimmed">{{ subscription.vendor }}</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <UButton to="/subscriptions" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
         <UButton :to="subscriptionPath(subscription, 'manage')" icon="i-lucide-pencil" label="Edit" />
       </div>
@@ -107,7 +107,7 @@ useSeoMeta({ title: () => subscription.value ? `${subscription.value.name} · Sp
         <h2 class="text-base font-semibold">Invoice per {{ subscription.billing_cycle === 'yearly' ? 'tahun' : 'bulan' }}</h2>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[36rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3 font-semibold">Periode</th>

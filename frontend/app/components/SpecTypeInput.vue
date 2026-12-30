@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { settingsListKey } from '~/composables/useAppSettings'
+
 const model = defineModel<string>({ default: '' })
 
 const props = withDefaults(defineProps<{
@@ -10,10 +12,11 @@ const props = withDefaults(defineProps<{
   emptyLabel: 'Ketik tipe baru'
 })
 
-const saved = ref<string[]>([])
+const { list, addOption, removeOption } = useAppSettings()
+const group = computed(() => settingsListKey(props.storageKey))
 
 onMounted(() => {
-  saved.value = readList(props.storageKey)
+  migrateLeftovers()
 })
 
 function readList(key: string) {
@@ -25,22 +28,28 @@ function readList(key: string) {
   }
 }
 
-function persist() {
-  if (!import.meta.client) return
-  localStorage.setItem(props.storageKey, JSON.stringify(saved.value))
+async function migrateLeftovers() {
+  if (!import.meta.client || !group.value) return
+  for (const item of readList(props.storageKey)) {
+    await remember(item)
+  }
+  localStorage.removeItem(props.storageKey)
 }
 
-function remember(value: string) {
+async function remember(value: string) {
   const next = value.trim()
-  if (!next || saved.value.includes(next)) return
-  saved.value = [...saved.value, next]
-  persist()
+  if (!next || !group.value || list(group.value, []).includes(next)) return
+  try {
+    await addOption(group.value, next)
+  } catch {
+    // The typed value can still be used on the current form.
+  }
 }
 
-function onCreate(item: string) {
+async function onCreate(item: string) {
   const value = item.trim()
   if (!value) return
-  remember(value)
+  await remember(value)
   model.value = value
 }
 
@@ -48,15 +57,19 @@ function onBlur() {
   remember(model.value)
 }
 
-function removeItem(item: string, event: Event) {
+async function removeItem(item: string, event: Event) {
   event.preventDefault()
   event.stopPropagation()
-  saved.value = saved.value.filter(value => value !== item)
-  persist()
+  if (!group.value) return
+  try {
+    await removeOption(group.value, item)
+  } catch {
+    // Keep the option if the server rejects the delete.
+  }
 }
 
 const items = computed(() => {
-  const values = [...saved.value]
+  const values = group.value ? [...list(group.value, [])] : []
   if (model.value && !values.includes(model.value)) values.unshift(model.value)
   return values
 })
@@ -83,7 +96,7 @@ const items = computed(() => {
       <div class="ms-auto flex items-center gap-1">
         <UIcon v-if="model === item" name="i-lucide-check" class="size-4 text-primary" />
         <button
-          v-if="saved.includes(String(item))"
+          v-if="group && list(group, []).includes(String(item))"
           type="button"
           class="rounded p-0.5 text-dimmed hover:text-error"
           :aria-label="`Hapus ${item}`"

@@ -17,15 +17,18 @@ useSeoMeta({ title: 'Complete Repaired · Space Asset' })
 <template>
   <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
-    <div>
-      <p class="text-xs text-dimmed">Beranda / Complete Repaired</p>
-      <h1 class="mt-1 text-2xl font-bold tracking-tight">Complete Repaired</h1>
-      <p class="mt-1 text-sm text-muted">Arsip perangkat yang sudah selesai diperbaiki.</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs text-dimmed">Beranda / Complete Repaired</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Complete Repaired</h1>
+        <p class="mt-1 text-sm text-muted">Arsip perangkat yang sudah selesai diperbaiki.</p>
+      </div>
+      <ExportButtons menu="complete-repaired" />
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[44rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>

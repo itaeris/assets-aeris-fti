@@ -5,6 +5,7 @@ import { formatDate, repairStatusLabel, rupiah } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
+const { current, list } = useAppSettings()
 const open = ref(false)
 const completing = ref<Repair | null>(null)
 const form = reactive({
@@ -25,7 +26,7 @@ function startCreate() {
     form.started_on = new Date().toISOString().slice(0, 10)
     form.estimated_done_on = ''
     form.cost = ''
-    form.status = 'Dalam proses'
+    form.status = current().lists.repair_statuses[0] ?? 'Dalam proses'
     form.notes = ''
   }
   open.value = true
@@ -80,12 +81,15 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Repaired Assets</h1>
         <p class="mt-1 text-sm text-muted">Perangkat yang sedang diperbaiki atau tidak bisa diperbaiki. Garansi membuat biaya Rp 0.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Kirim perbaikan" @click="startCreate" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons menu="repaired-assets" />
+        <UButton icon="i-lucide-plus" label="Kirim perbaikan" @click="startCreate" />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[48rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>
@@ -115,7 +119,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
               <td class="max-w-56 truncate px-4 py-3 text-muted">{{ row.notes || '-' }}</td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-1">
-                  <UButton size="sm" label="Selesai" @click="completing = row; completeForm.cost = row.cost" />
+                  <UButton size="sm" label="Selesai" @click="completing = row; completeForm.cost = row.cost; completeForm.condition = current().default_condition" />
                   <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" aria-label="Hapus" @click="remove(row)" />
                 </div>
               </td>
@@ -159,7 +163,7 @@ useSeoMeta({ title: 'Repaired Assets · Space Asset' })
           <UFormField label="Tanggal selesai"><AppDatePicker v-model="completeForm.completed_on" /></UFormField>
           <UFormField label="Tanggal bayar"><AppDatePicker v-model="completeForm.paid_on" clearable /></UFormField>
           <UFormField label="Total biaya"><MoneyInput v-model="completeForm.cost" placeholder="Ketik biaya" :disabled="completing?.warranty_covered" /></UFormField>
-          <UFormField label="Kondisi setelah servis"><USelect v-model="completeForm.condition" :items="conditions" class="w-full" /></UFormField>
+          <UFormField label="Kondisi setelah servis"><USelect v-model="completeForm.condition" :items="list('conditions')" class="w-full" /></UFormField>
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="outline" label="Batal" @click="completing = null" />
             <UButton type="submit" label="Tandai selesai" />

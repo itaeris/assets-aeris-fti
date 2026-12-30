@@ -66,10 +66,19 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
 <template>
   <ListPageSkeleton v-if="!data && status !== 'error'" />
   <div v-else class="space-y-4 sm:space-y-6">
-    <div>
-      <p class="text-xs text-dimmed">Beranda / Hardware Asset</p>
-      <h1 class="mt-1 text-2xl font-bold tracking-tight">Hardware Asset</h1>
-      <p class="mt-1 text-sm text-muted">Perangkat yang sedang dipakai karyawan. Barcode bisa diperbarui tim GA.</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs text-dimmed">Beranda / Hardware Asset</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Hardware Asset</h1>
+        <p class="mt-1 text-sm text-muted">Perangkat yang sedang dipakai karyawan. Barcode bisa diperbarui tim GA.</p>
+      </div>
+      <ExportButtons
+        menu="hardware-asset"
+        :query="{
+          search: search || undefined,
+          company: company === 'all' ? undefined : company
+        }"
+      />
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -81,7 +90,7 @@ useSeoMeta({ title: 'Hardware Asset · Space Asset' })
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[52rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>

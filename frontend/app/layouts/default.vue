@@ -4,7 +4,12 @@ import { appMenus } from '~/utils/menus'
 
 const route = useRoute()
 const { user, logout } = useAuth()
+const { load: loadSettings } = useAppSettings()
 const initials = computed(() => (user.value?.name ?? 'SA').split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase())
+
+onMounted(() => {
+  loadSettings()
+})
 
 const items = computed<NavigationMenuItem[]>(() => appMenus
   .filter(item => user.value?.menu_permissions.includes(item.key))

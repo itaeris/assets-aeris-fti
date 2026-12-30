@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { settingsListKey } from '~/composables/useAppSettings'
+
 const model = defineModel<string>({ default: '' })
 
 const props = withDefaults(defineProps<{
@@ -14,27 +16,13 @@ const props = withDefaults(defineProps<{
   deletable: false
 })
 
-const custom = ref<string[]>([])
-const hidden = ref<string[]>([])
+const { list, addOption, removeOption } = useAppSettings()
+
+const group = computed(() => settingsListKey(props.storageKey))
 
 onMounted(() => {
-  custom.value = readList(props.storageKey)
-  hidden.value = readList(`${props.storageKey}-hidden`)
   migrateLeftovers()
 })
-
-function migrateLeftovers() {
-  if (!props.migrateTo || !import.meta.client) return
-  const leftovers = custom.value.filter(item => !props.options.includes(item))
-  if (!leftovers.length) return
-  const types = readList(props.migrateTo)
-  for (const item of leftovers) {
-    if (!types.includes(item)) types.push(item)
-  }
-  localStorage.setItem(props.migrateTo, JSON.stringify(types))
-  custom.value = custom.value.filter(item => props.options.includes(item))
-  persist()
-}
 
 function readList(key: string) {
   try {
@@ -45,10 +33,22 @@ function readList(key: string) {
   }
 }
 
-function persist() {
-  if (!import.meta.client) return
-  localStorage.setItem(props.storageKey, JSON.stringify(custom.value))
-  localStorage.setItem(`${props.storageKey}-hidden`, JSON.stringify(hidden.value))
+async function migrateLeftovers() {
+  if (!import.meta.client || !group.value) return
+  const custom = readList(props.storageKey)
+  const leftovers = custom.filter(item => !props.options.includes(item))
+
+  if (props.migrateTo) {
+    const target = settingsListKey(props.migrateTo)
+    if (target) {
+      for (const item of leftovers) await remember(item, target)
+    }
+  } else {
+    for (const item of leftovers) await remember(item)
+  }
+
+  localStorage.removeItem(props.storageKey)
+  localStorage.removeItem(`${props.storageKey}-hidden`)
 }
 
 const selected = computed({
@@ -59,43 +59,38 @@ const selected = computed({
 })
 
 const items = computed(() => {
-  const values = props.options.filter(item => !hidden.value.includes(item))
-  for (const item of custom.value) {
-    if (!values.includes(item) && !hidden.value.includes(item)) values.push(item)
-  }
-  if (model.value && !values.includes(model.value) && (!props.migrateTo || props.options.includes(model.value) || custom.value.includes(model.value))) {
-    values.unshift(model.value)
-  }
+  const values = [...(group.value ? list(group.value, props.options) : props.options)]
+  if (model.value && !values.includes(model.value)) values.unshift(model.value)
   return values
 })
 
-function remember(value: string) {
-  if (!value) return
-  if (props.migrateTo && !props.options.includes(value) && readList(props.migrateTo).includes(value)) return
-  if (hidden.value.includes(value)) {
-    hidden.value = hidden.value.filter(item => item !== value)
+async function remember(value: string, target = group.value) {
+  if (!value || !target) return
+  if (list(target, []).includes(value)) return
+  try {
+    await addOption(target, value)
+  } catch {
+    // The typed value can still be used on the current form.
   }
-  if (!props.options.includes(value) && !custom.value.includes(value)) {
-    custom.value = [...custom.value, value]
-  }
-  persist()
 }
 
-function onCreate(item: string) {
+async function onCreate(item: string) {
   const value = item.trim()
   if (!value) return
-  remember(value)
+  await remember(value)
   model.value = value
 }
 
-function removeItem(item: string, event: Event) {
+async function removeItem(item: string, event: Event) {
   event.preventDefault()
   event.stopPropagation()
-  custom.value = custom.value.filter(value => value !== item)
-  if (props.options.includes(item) && !hidden.value.includes(item)) {
-    hidden.value = [...hidden.value, item]
+  if (!group.value) return
+  try {
+    await removeOption(group.value, item)
+    if (model.value === item) model.value = ''
+  } catch {
+    // Keep the option if the server rejects the delete.
   }
-  persist()
 }
 
 watch(model, (value) => {

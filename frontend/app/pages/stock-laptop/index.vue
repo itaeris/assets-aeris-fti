@@ -9,7 +9,8 @@ const { createAsset } = useInventory()
 const search = ref('')
 const location = ref('all')
 const company = ref('all')
-const locationFilterItems = [{ label: 'Semua lokasi', value: 'all' }, ...locations.map(value => ({ label: value, value }))]
+const { list } = useAppSettings()
+const locationFilterItems = computed(() => [{ label: 'Semua lokasi', value: 'all' }, ...list('locations').map(value => ({ label: value, value }))])
 
 const { data, status } = useApiFetch<Page<Asset>>(`${apiBase}/stock-laptops`, {
   lazy: true,
@@ -45,7 +46,17 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Stock Laptop</h1>
         <p class="mt-1 text-sm text-muted">Perangkat cadangan yang belum dipakai siapa pun.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Tambah ke stok" @click="createAsset" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons
+          menu="stock-laptop"
+          :query="{
+            search: search || undefined,
+            location: location === 'all' ? undefined : location,
+            company: company === 'all' ? undefined : company
+          }"
+        />
+        <UButton icon="i-lucide-plus" label="Tambah ke stok" @click="createAsset" />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
@@ -58,7 +69,7 @@ useSeoMeta({ title: 'Stock Laptop · Space Asset' })
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[44rem] text-left text-sm">
           <thead class="border-b border-default text-highlighted">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Perangkat</th>

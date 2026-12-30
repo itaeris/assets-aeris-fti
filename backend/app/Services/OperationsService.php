@@ -12,6 +12,7 @@ use App\Models\Repair;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionReminder;
+use App\Support\AppSettings;
 use App\Support\OperationsCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -478,17 +479,20 @@ class OperationsService
             ->each(function (Subscription $subscription) use (&$sent) {
                 $days = (int) today()->diffInDays($subscription->next_due_on, false);
                 $needed = [];
+                $windows = AppSettings::get('subscription_reminder_days', [30, 14, 7]);
+                $windows = is_array($windows) ? array_values($windows) : [30, 14, 7];
+                $firstWindow = (int) ($windows[0] ?? 30);
 
-                if ($days <= 30 && $days >= 0) {
-                    $needed[] = 30;
+                if ($days <= $firstWindow && $days >= 0) {
+                    $needed[] = $firstWindow;
                 }
 
                 if ($subscription->decision === 'stop' || $subscription->status === 'pending_stop') {
-                    if ($days <= 14 && $days >= 0) {
-                        $needed[] = 14;
-                    }
-                    if ($days <= 7 && $days >= 0) {
-                        $needed[] = 7;
+                    foreach (array_slice($windows, 1) as $window) {
+                        $window = (int) $window;
+                        if ($days <= $window && $days >= 0) {
+                            $needed[] = $window;
+                        }
                     }
                 }
 

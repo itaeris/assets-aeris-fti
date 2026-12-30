@@ -77,7 +77,7 @@ useSeoMeta({ title: () => item.value ? `Preview ${item.value.label} · Space Ass
         <CopyHeading :value="item.label" />
         <p class="mt-1 text-sm text-dimmed">{{ labels[item.type] || item.type }} · dihapus {{ formatDate(item.deleted_at.slice(0, 10)) }}</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <UButton to="/trash-bin" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
         <UButton icon="i-lucide-rotate-ccw" label="Restore" :loading="restoring" @click="restore" />
       </div>

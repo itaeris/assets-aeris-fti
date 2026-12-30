@@ -70,17 +70,15 @@ const kind = computed(() => {
     </div>
   </div>
 
-  <div v-else-if="kind === 'settings'" class="max-w-xl space-y-4">
+  <div v-else-if="kind === 'settings'" class="space-y-4">
     <div class="space-y-2">
       <USkeleton class="h-3 w-36" />
       <USkeleton class="h-8 w-40" />
     </div>
+    <USkeleton class="h-9 w-48" />
     <UCard>
-      <div class="space-y-4">
-        <div v-for="n in 4" :key="n" class="flex items-center justify-between gap-4">
-          <USkeleton class="h-4 w-24" />
-          <USkeleton class="h-4 w-40" />
-        </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <USkeleton v-for="n in 6" :key="n" class="h-10 w-full" />
       </div>
     </UCard>
   </div>

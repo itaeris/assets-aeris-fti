@@ -49,7 +49,9 @@ class AssetCatalog
 
     public static function maintenanceInterval(string $category): int
     {
-        return in_array($category, ['Server', 'Network'], true) ? 90 : 180;
+        return in_array($category, ['Server', 'Network'], true)
+            ? (int) AppSettings::get('maintenance_days_critical', 90)
+            : (int) AppSettings::get('maintenance_days', 180);
     }
 
     public static function barcodeType(string $category): string

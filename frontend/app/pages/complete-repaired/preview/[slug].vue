@@ -41,7 +41,7 @@ useSeoMeta({ title: () => repair.value ? `${repair.value.asset.name} · Space As
         <CopyHeading :value="repair.asset.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ repair.asset.code }}</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <UButton to="/complete-repaired" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
         <UButton :to="completeRepairedPath(repair, 'manage')" icon="i-lucide-pencil" label="Edit" />
       </div>

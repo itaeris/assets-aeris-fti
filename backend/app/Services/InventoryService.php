@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\Part;
+use App\Support\AppSettings;
 use App\Support\AssetCatalog;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,11 +37,11 @@ class InventoryService
     {
         return Cache::remember(self::META_KEY, now()->addMinutes(10), function () {
             return [
-                'categories' => AssetCatalog::CATEGORIES,
-                'statuses' => AssetCatalog::STATUSES,
-                'conditions' => AssetCatalog::CONDITIONS,
-                'departments' => AssetCatalog::DEPARTMENTS,
-                'locations' => AssetCatalog::LOCATIONS,
+                'categories' => AppSettings::list('categories'),
+                'statuses' => AppSettings::list('statuses'),
+                'conditions' => AppSettings::list('conditions'),
+                'departments' => AppSettings::list('departments'),
+                'locations' => AppSettings::list('locations'),
                 'companies' => collect(AssetCatalog::COMPANIES)->map(fn (array $company, string $key) => [
                     'value' => $key,
                     'name' => $company['name'],
@@ -355,7 +356,7 @@ class InventoryService
     {
         return Asset::query()
             ->where('status', '!=', 'Dihapus')
-            ->whereBetween('warranty_end', [today()->toDateString(), today()->addDays(90)->toDateString()])
+            ->whereBetween('warranty_end', [today()->toDateString(), today()->addDays((int) AppSettings::get('warranty_alert_days', 90))->toDateString()])
             ->orderBy('warranty_end')
             ->limit(30)
             ->get()
@@ -372,10 +373,21 @@ class InventoryService
 
     private function maintenance(): array
     {
+        $criticalDays = (int) AppSettings::get('maintenance_days_critical', 90);
+        $normalDays = (int) AppSettings::get('maintenance_days', 180);
+
         return Asset::query()
             ->whereNotIn('status', ['Rusak', 'Dihapus'])
             ->whereNotNull('last_maintenance')
-            ->whereRaw('DATE_ADD(last_maintenance, INTERVAL IF(category IN ("Server", "Network"), 90, 180) DAY) < ?', [today()->toDateString()])
+            ->where(function (Builder $query) use ($criticalDays, $normalDays) {
+                $query->where(function (Builder $query) use ($criticalDays) {
+                    $query->whereIn('category', ['Server', 'Network'])
+                        ->whereDate('last_maintenance', '<', today()->subDays($criticalDays)->toDateString());
+                })->orWhere(function (Builder $query) use ($normalDays) {
+                    $query->whereNotIn('category', ['Server', 'Network'])
+                        ->whereDate('last_maintenance', '<', today()->subDays($normalDays)->toDateString());
+                });
+            })
             ->orderBy('last_maintenance')
             ->limit(30)
             ->get()

@@ -6,7 +6,7 @@ use App\Models\Asset;
 use App\Models\Handover;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
-use App\Support\AssetCatalog;
+use App\Support\AppSettings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +28,7 @@ class HandoverController extends Controller
         $data = $request->validate([
             'asset_id' => ['required', 'exists:assets,id'],
             'employee_name' => ['required', 'string', 'max:120'],
-            'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
+            'department' => ['required', Rule::in(AppSettings::list('departments'))],
             'reason' => ['required', 'string', 'max:64'],
             'received_on' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:255'],

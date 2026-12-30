@@ -4,6 +4,7 @@ import { formatDate } from '~/utils/format'
 
 const { apiBase, version, send, toast } = useOperations()
 const { confirmDelete } = useConfirmDelete()
+const { current } = useAppSettings()
 const open = ref(false)
 const returning = ref<Rental | null>(null)
 const form = reactive({
@@ -67,12 +68,15 @@ useSeoMeta({ title: 'Laptop Rental · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Laptop Rental</h1>
         <p class="mt-1 text-sm text-muted">Peminjaman sementara dari Stock Laptop. Bisa dikelola tim GA maupun IT.</p>
       </div>
-      <UButton icon="i-lucide-plus" label="Pinjamkan laptop" @click="draft.restore(); open = true" />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons menu="laptop-rental" />
+        <UButton icon="i-lucide-plus" label="Pinjamkan laptop" @click="() => { if (!draft.restore()) form.department = current().default_department; open = true }" />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3.5 font-semibold">Laptop</th>

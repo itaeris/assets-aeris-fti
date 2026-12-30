@@ -291,7 +291,7 @@ useSeoMeta({ title: () => subscription.value ? `Edit ${subscription.value.name} 
         <h2 class="text-base font-semibold">Invoice per {{ subscription.billing_cycle === 'yearly' ? 'tahun' : 'bulan' }}</h2>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[36rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="px-4 py-3 font-semibold">Periode</th>

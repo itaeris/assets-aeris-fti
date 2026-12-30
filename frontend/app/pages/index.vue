@@ -24,10 +24,13 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
     <DashboardSkeleton v-else-if="!overview" />
 
     <template v-else>
-      <div>
-        <p class="text-xs text-dimmed">Beranda / Overview Dashboard</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight">Overview Dashboard</h1>
-        <p class="mt-1 text-sm text-muted">Gambaran cepat kondisi aset IT perusahaan · {{ today }}</p>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="text-xs text-dimmed">Beranda / Overview Dashboard</p>
+          <h1 class="mt-1 text-2xl font-bold tracking-tight">Overview Dashboard</h1>
+          <p class="mt-1 text-sm text-muted">Gambaran cepat kondisi aset IT perusahaan · {{ today }}</p>
+        </div>
+        <ExportButtons menu="overview" />
       </div>
 
       <div class="grid grid-cols-2 gap-3 xl:grid-cols-5 sm:gap-4">
@@ -78,7 +81,8 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
 
         <UCard :ui="{ body: 'p-0 sm:p-0' }">
           <div class="border-b border-default px-4 py-3 font-semibold sm:px-5">Biaya software per divisi</div>
-          <table class="w-full text-left text-sm">
+          <div class="overflow-x-auto">
+          <table class="w-full min-w-[22rem] text-left text-sm">
             <thead class="border-b border-default text-dimmed">
               <tr>
                 <th class="px-4 py-3 font-medium sm:px-5">Divisi</th>
@@ -97,6 +101,7 @@ useSeoMeta({ title: 'Overview Dashboard · Space Asset', description: 'Ringkasan
               </tr>
             </tbody>
           </table>
+          </div>
         </UCard>
       </div>
 

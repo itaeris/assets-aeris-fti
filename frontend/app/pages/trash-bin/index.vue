@@ -122,27 +122,30 @@ useSeoMeta({ title: 'Trash Bin · Space Asset' })
         <h1 class="mt-1 text-2xl font-bold tracking-tight">Trash Bin</h1>
         <p class="mt-1 text-sm text-muted">Data yang dihapus masih bisa dikembalikan selama 30 hari. Setelah itu terhapus permanen.</p>
       </div>
-      <UButton
-        color="error"
-        variant="outline"
-        icon="i-lucide-trash-2"
-        label="Empty Trash"
-        :disabled="!items.length"
-        :loading="emptying"
-        @click="emptyTrash"
-      />
+      <div class="flex flex-wrap gap-2">
+        <ExportButtons menu="trash-bin" />
+        <UButton
+          color="error"
+          variant="outline"
+          icon="i-lucide-trash-2"
+          label="Empty Trash"
+          :disabled="!items.length"
+          :loading="emptying"
+          @click="emptyTrash"
+        />
+      </div>
     </div>
 
     <UCard :ui="{ body: 'p-0 sm:p-0' }">
       <div v-if="selectedItems.length" class="flex flex-col gap-3 border-b border-default px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-sm text-muted">{{ selectedItems.length }} data dipilih</p>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <UButton color="neutral" variant="outline" icon="i-lucide-rotate-ccw" label="Restore terpilih" :loading="acting" @click="restoreSelected" />
           <UButton color="error" variant="outline" icon="i-lucide-trash-2" label="Hapus terpilih" :loading="acting" @click="deleteSelected" />
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table class="w-full min-w-[40rem] text-left text-sm">
           <thead class="border-b border-default">
             <tr>
               <th class="w-10 px-4 py-3.5">

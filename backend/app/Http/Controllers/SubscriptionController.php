@@ -8,7 +8,7 @@ use App\Services\ExchangeRateService;
 use App\Services\InventoryService;
 use App\Services\MediaStorage;
 use App\Services\OperationsService;
-use App\Support\AssetCatalog;
+use App\Support\AppSettings;
 use App\Support\OperationsCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -209,7 +209,7 @@ class SubscriptionController extends Controller
             'vendor' => ['required', 'string', 'max:120'],
             'website_url' => ['required', 'url:http,https', 'max:500'],
             'usage_reason' => ['required', 'string', 'max:500'],
-            'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
+            'department' => ['required', Rule::in(AppSettings::list('departments'))],
             'billing_cycle' => ['required', Rule::in(OperationsCatalog::BILLING_CYCLES)],
             'cost_mode' => ['nullable', Rule::in(OperationsCatalog::COST_MODES)],
             'currency' => ['required', Rule::in(OperationsCatalog::CURRENCIES)],

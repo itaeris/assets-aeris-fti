@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Repair;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
-use App\Support\AssetCatalog;
+use App\Support\AppSettings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -89,7 +89,7 @@ class RepairController extends Controller
             'completed_on' => ['required', 'date'],
             'paid_on' => ['nullable', 'date'],
             'cost' => ['nullable', 'integer', 'min:0'],
-            'condition' => ['nullable', Rule::in(AssetCatalog::CONDITIONS)],
+            'condition' => ['nullable', Rule::in(AppSettings::list('conditions'))],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 

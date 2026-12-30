@@ -135,7 +135,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <CopyHeading :value="asset.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <UButton to="/stock-laptop" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
         <UButton :to="stockLaptopPath(asset, 'manage')" icon="i-lucide-pencil" label="Edit" />
       </div>
@@ -191,7 +191,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         </div>
 
         <div class="mt-4 flex justify-center overflow-hidden rounded-2xl bg-muted p-4">
-          <div class="origin-center scale-[1.5]">
+          <div class="origin-center scale-100 sm:scale-[1.5]">
             <NiimbotLabel :qr="qrSrc" :code="labelCode" :company="asset.company" />
           </div>
         </div>

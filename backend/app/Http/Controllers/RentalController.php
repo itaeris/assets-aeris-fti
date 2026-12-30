@@ -6,7 +6,7 @@ use App\Models\Asset;
 use App\Models\Rental;
 use App\Services\InventoryService;
 use App\Services\OperationsService;
-use App\Support\AssetCatalog;
+use App\Support\AppSettings;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +33,7 @@ class RentalController extends Controller
         $data = $request->validate([
             'asset_id' => ['required', 'exists:assets,id'],
             'borrower' => ['required', 'string', 'max:120'],
-            'department' => ['required', Rule::in(AssetCatalog::DEPARTMENTS)],
+            'department' => ['required', Rule::in(AppSettings::list('departments'))],
             'rented_on' => ['required', 'date'],
             'due_on' => ['required', 'date', 'after_or_equal:rented_on'],
             'notes' => ['nullable', 'string', 'max:255'],
@@ -46,7 +46,7 @@ class RentalController extends Controller
     {
         $data = $request->validate([
             'returned_on' => ['required', 'date'],
-            'condition_in' => ['required', Rule::in(AssetCatalog::CONDITIONS)],
+            'condition_in' => ['required', Rule::in(AppSettings::list('conditions'))],
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
