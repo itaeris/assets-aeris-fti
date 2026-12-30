@@ -6,7 +6,7 @@ import type { MediaImage } from '~/types/media'
 
 const config = useRuntimeConfig()
 const toast = useToast()
-const { formOpen, editing, bump } = useInventory()
+const { formOpen, editing, createCategory, bump } = useInventory()
 const { data: meta } = useMetaData()
 const { syncImages } = useMedia()
 const { current, defaultCompany, warrantyEnd } = useAppSettings()
@@ -21,7 +21,7 @@ function blank() {
   const defaults = current()
   return {
     name: '',
-    category: defaults.lists.categories[0] ?? 'Laptop',
+    category: createCategory.value || defaults.lists.categories[0] || 'Laptop',
     brand: '',
     company: defaultCompany(),
     processor: '',
@@ -85,6 +85,7 @@ watch(formOpen, (open) => {
 })
 
 const lists = computed(() => meta.value as Meta | null)
+const showComputerSpecs = computed(() => form.category === 'Laptop' || form.category === 'PC Desktop')
 
 async function submit() {
   saving.value = true
@@ -138,24 +139,26 @@ async function submit() {
         <UFormField label="Status">
           <CreatableSelect v-model="form.status" :options="lists?.statuses ?? statuses" storage-key="asset-statuses" placeholder="Pilih atau tambah status" :clearable="false" />
         </UFormField>
-        <UFormField label="Prosesor">
-          <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
-        </UFormField>
-        <UFormField label="Tipe Prosesor">
-          <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
-        </UFormField>
-        <UFormField label="RAM">
-          <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
-        </UFormField>
-        <UFormField label="GPU">
-          <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable />
-        </UFormField>
-        <UFormField label="Tipe GPU">
-          <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
-        </UFormField>
-        <UFormField label="Storage">
-          <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
-        </UFormField>
+        <template v-if="showComputerSpecs">
+          <UFormField label="Prosesor">
+            <CreatableSelect v-model="form.processor" :options="processorOptions" storage-key="asset-processors" migrate-to="asset-processor-types" placeholder="Pilih atau tambah prosesor" deletable />
+          </UFormField>
+          <UFormField label="Tipe Prosesor">
+            <SpecTypeInput v-model="form.processor_type" storage-key="asset-processor-types" placeholder="cth. Intel(R) Core(TM) Ultra 7 355" empty-label="Ketik tipe prosesor baru" />
+          </UFormField>
+          <UFormField label="RAM">
+            <CreatableSelect v-model="form.ram" :options="ramOptions" storage-key="asset-rams" placeholder="Pilih atau tambah RAM" />
+          </UFormField>
+          <UFormField label="GPU">
+            <CreatableSelect v-model="form.gpu" :options="gpuOptions" storage-key="asset-gpus" migrate-to="asset-gpu-types" placeholder="Pilih atau tambah GPU" deletable />
+          </UFormField>
+          <UFormField label="Tipe GPU">
+            <SpecTypeInput v-model="form.gpu_type" storage-key="asset-gpu-types" placeholder="cth. NVIDIA GeForce RTX 4050" empty-label="Ketik tipe GPU baru" />
+          </UFormField>
+          <UFormField label="Storage">
+            <CreatableSelect v-model="form.storage" :options="storageOptions" storage-key="asset-storages" placeholder="Pilih atau tambah storage" deletable />
+          </UFormField>
+        </template>
         <UFormField label="Barcode">
           <UInput v-model="form.barcode" class="w-full font-mono" placeholder="Otomatis jika kosong" />
         </UFormField>

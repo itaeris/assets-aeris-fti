@@ -52,7 +52,7 @@ class HardwareAssetController extends Controller
             })
             ->firstOrFail();
 
-        $asset->load(['activities', 'images']);
+        $asset->load(['activities', 'images', 'printLogs.user']);
         $asset->setRelation(
             'assignedParts',
             filled($asset->assigned_to)

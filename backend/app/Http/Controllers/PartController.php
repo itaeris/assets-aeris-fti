@@ -52,7 +52,7 @@ class PartController extends Controller
                     $query->orWhere('id', $identifier);
                 }
             })
-            ->with('images')
+            ->with(['images', 'printLogs.user'])
             ->firstOrFail();
 
         return response()->json($this->payload($part));
@@ -136,6 +136,9 @@ class PartController extends Controller
                     'name' => $image->original_name,
                     'url' => '/parts/'.$part->id.'/images/'.$image->id,
                 ])->values()
+                : [],
+            'print_logs' => $part->relationLoaded('printLogs')
+                ? $part->printLogs->take(50)->map(fn ($log) => $log->toLogArray())->values()
                 : [],
         ];
     }

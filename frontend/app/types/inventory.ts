@@ -46,6 +46,7 @@ export interface Asset {
   book_value: number
   age_days: number
   activities?: Activity[]
+  print_logs?: { id: number, code: string, printed_at: string, printed_by: string | null }[]
   holders?: AssetHolder[]
   images?: { id: number, name: string, url: string }[]
   assigned_parts?: {

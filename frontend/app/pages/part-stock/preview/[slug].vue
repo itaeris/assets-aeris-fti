@@ -43,10 +43,16 @@ function printErrorMessage(error: unknown) {
 }
 
 async function printLabel() {
-  if (!qrSrc.value || !labelCode.value || printing.value) return
+  if (!qrSrc.value || !labelCode.value || !part.value || printing.value) return
   printing.value = true
   try {
-    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value, company: part.value?.company })
+    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value, company: part.value.company })
+    try {
+      await apiFetch(`${config.public.apiBase}/parts/${part.value.id}/print-logs`, { method: 'POST' })
+      await refresh()
+    } catch {
+      toast.add({ title: 'Label tercetak, tetapi log gagal disimpan', color: 'warning' })
+    }
     toast.add({ title: 'Label terkirim ke printer', color: 'success' })
   } catch (error) {
     toast.add({ title: printErrorMessage(error), color: 'error' })
@@ -176,6 +182,8 @@ useSeoMeta({ title: () => part.value ? `Preview ${part.value.name} · Space Asse
             <NiimbotLabel :qr="qrSrc" :code="labelCode" :company="part.company" />
           </div>
         </div>
+
+        <PrintLogList :logs="part.print_logs" />
       </UCard>
     </div>
 

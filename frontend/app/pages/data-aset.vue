@@ -1,5 +1,5 @@
 <script setup lang="ts">
-await navigateTo('/hardware-asset', { replace: true })
+await navigateTo('/inventaris/laptop-pc', { replace: true })
 </script>
 
 <template>

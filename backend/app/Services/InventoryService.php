@@ -71,6 +71,11 @@ class InventoryService
             }
         }
 
+        $categories = $filters['categories'] ?? null;
+        if (is_array($categories) && $categories !== []) {
+            $query->whereIn('category', $categories);
+        }
+
         $sort = in_array($filters['sort'] ?? '', AssetCatalog::SORTS, true) ? $filters['sort'] : 'code';
         $direction = ($filters['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
 

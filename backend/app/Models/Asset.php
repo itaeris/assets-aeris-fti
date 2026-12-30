@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -43,6 +44,11 @@ class Asset extends Model
     public function images(): HasMany
     {
         return $this->hasMany(AssetImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function printLogs(): MorphMany
+    {
+        return $this->morphMany(LabelPrint::class, 'printable')->orderByDesc('printed_at')->orderByDesc('id');
     }
 
     public function repairs(): HasMany
@@ -118,6 +124,7 @@ class Asset extends Model
 
                 if ($open !== null && $this->sameHolder($open['name'], $name)) {
                     $open['department'] = $department ?: $open['department'];
+
                     continue;
                 }
 

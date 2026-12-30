@@ -12,19 +12,11 @@ onMounted(async () => {
   const identifier = encodeURIComponent(code.value)
 
   try {
-    const asset = await apiFetch<Asset>(`${config.public.apiBase}/hardware-assets/${identifier}`)
-    await navigateTo(hardwareAssetPath(asset, 'preview'), { replace: true })
+    const asset = await apiFetch<Asset>(`${config.public.apiBase}/inventory-items/${identifier}`)
+    await navigateTo(asset.placement === 'stock' ? stockLaptopPath(asset, 'preview') : hardwareAssetPath(asset, 'preview'), { replace: true })
     return
   } catch {
-    // Coba stok laptop atau part jika barcode ini bukan hardware terpasang.
-  }
-
-  try {
-    const laptop = await apiFetch<Asset>(`${config.public.apiBase}/stock-laptops/${identifier}`)
-    await navigateTo(stockLaptopPath(laptop, 'preview'), { replace: true })
-    return
-  } catch {
-    // Lanjut ke part.
+    // Lanjut ke part jika barcode ini bukan aset.
   }
 
   try {

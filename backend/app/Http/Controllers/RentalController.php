@@ -23,6 +23,7 @@ class RentalController extends Controller
             'data' => $rentals,
             'available' => Asset::query()
                 ->where('placement', 'stock')
+                ->whereIn('category', ['Laptop', 'PC Desktop'])
                 ->orderBy('name')
                 ->get(['id', 'code', 'name', 'condition', 'barcode']),
         ]);

@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 class AssetCatalog
 {
     public const CATEGORIES = [
-        'Laptop', 'PC Desktop', 'Monitor', 'Printer', 'Server', 'Network', 'Proyektor', 'Peripheral',
+        'Laptop', 'PC Desktop', 'Monitor', 'Printer', 'Server', 'Network', 'UPS', 'Proyektor', 'Peripheral',
     ];
 
     public const STATUSES = ['Tersedia', 'Dipakai', 'Perbaikan', 'Rusak', 'Dihapus'];
@@ -64,6 +64,7 @@ class AssetCatalog
             'Peripheral' => 'PERIPHERAL',
             'Server' => 'SERVER',
             'Monitor' => 'MONITOR',
+            'UPS' => 'UPS',
             'Proyektor' => 'PROYEKTOR',
             default => 'ASSET',
         };

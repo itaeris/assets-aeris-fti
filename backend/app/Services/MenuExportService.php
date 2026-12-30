@@ -11,6 +11,7 @@ use App\Models\Repair;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Support\AssetCatalog;
+use App\Support\InventoryCatalog;
 use App\Support\MenuCatalog;
 use Illuminate\Support\Collection;
 
@@ -34,6 +35,7 @@ class MenuExportService
             'overview' => $this->overview(),
             'stock-laptop' => $this->stockLaptops($filters),
             'hardware-asset' => $this->hardwareAssets($filters),
+            'laptop-pc', 'monitor', 'printer', 'network', 'server', 'ups', 'proyektor', 'peripheral' => $this->inventoryGroup($menu, $filters),
             'part-stock' => $this->parts($filters),
             'part-history' => $this->partHistory($filters),
             'subscriptions' => $this->subscriptions($filters),
@@ -90,8 +92,25 @@ class MenuExportService
     private function stockLaptops(array $filters): array
     {
         $filters['placement'] = 'stock';
+        $filters['categories'] = ['Laptop', 'PC Desktop'];
 
         return $this->assets('stock-laptop', $this->inventory->query($filters)->get(), true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{filename: string, headers: list<string>, rows: list<list<mixed>>}
+     */
+    private function inventoryGroup(string $group, array $filters): array
+    {
+        $filters['categories'] = InventoryCatalog::categoriesFor($group);
+        unset($filters['category'], $filters['placement']);
+
+        $assets = $this->inventory->query($filters)
+            ->whereIn('placement', ['stock', 'assigned', 'repair'])
+            ->get();
+
+        return $this->assets($group, $assets, false);
     }
 
     /**

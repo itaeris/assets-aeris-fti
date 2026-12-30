@@ -27,6 +27,14 @@ export interface Part {
   purchase_date: string | null
   notes: string | null
   images?: { id: number, name: string, url: string }[]
+  print_logs?: PrintLog[]
+}
+
+export interface PrintLog {
+  id: number
+  code: string
+  printed_at: string
+  printed_by: string | null
 }
 
 export interface PartInstallation {

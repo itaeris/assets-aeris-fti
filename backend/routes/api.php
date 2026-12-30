@@ -8,6 +8,8 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HardwareAssetController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\LabelPrintController;
 use App\Http\Controllers\LarkUserController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MaintenanceJobController;
@@ -59,12 +61,16 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::post('/assets', [AssetController::class, 'store']);
         Route::get('/assets/{asset}', [AssetController::class, 'show']);
         Route::put('/assets/{asset}', [AssetController::class, 'update']);
+        Route::post('/assets/{asset}/print-logs', [LabelPrintController::class, 'storeForAsset']);
         Route::post('/assets/{asset}/images', [AssetImageController::class, 'store']);
         Route::get('/assets/{asset}/images/{image}', [AssetImageController::class, 'show'])->scopeBindings()->withTrashed();
         Route::put('/assets/{asset}/images/{image}', [AssetImageController::class, 'update'])->scopeBindings();
         Route::delete('/assets/{asset}/images/{image}', [AssetImageController::class, 'destroy'])->scopeBindings();
         Route::get('/loans', [LoanController::class, 'index']);
         Route::get('/maintenance-jobs', [MaintenanceJobController::class, 'index']);
+
+        Route::get('/inventory/{group}', [InventoryController::class, 'index'])->where('group', '[a-z0-9-]+');
+        Route::get('/inventory-items/{identifier}', [InventoryController::class, 'show'])->where('identifier', '[A-Za-z0-9._-]+');
 
         Route::get('/stock-laptops', [StockLaptopController::class, 'index']);
         Route::get('/stock-laptops/{barcode}', [StockLaptopController::class, 'show'])->where('barcode', '[A-Za-z0-9._-]+');
@@ -83,6 +89,7 @@ Route::middleware([AuthenticateApiToken::class])->group(function () {
         Route::put('/parts/{part}/images/{image}', [PartImageController::class, 'update'])->scopeBindings();
         Route::delete('/parts/{part}/images/{image}', [PartImageController::class, 'destroy'])->scopeBindings();
         Route::get('/parts/{identifier}', [PartController::class, 'show'])->where('identifier', '[A-Za-z0-9._-]+');
+        Route::post('/parts/{part}/print-logs', [LabelPrintController::class, 'storeForPart']);
         Route::put('/parts/{part}', [PartController::class, 'update']);
         Route::delete('/parts/{part}', [PartController::class, 'destroy']);
 

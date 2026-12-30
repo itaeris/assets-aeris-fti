@@ -4,6 +4,7 @@ import type { MediaImage } from '~/types/media'
 import type { Repair } from '~/types/operations'
 import { barcodeFromStockSlug, formatDate, hardwareAssetPath, repairStatusLabel, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
 import { companySelectItems, companyValue } from '~/utils/companyBrand'
+import { inventoryGroupForCategory } from '~/utils/inventory'
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -99,7 +100,7 @@ async function save() {
   saving.value = true
   formError.value = ''
   try {
-    await apiFetch(`${config.public.apiBase}/assets/${asset.value.id}`, {
+    const saved = await apiFetch<Asset>(`${config.public.apiBase}/assets/${asset.value.id}`, {
       method: 'PUT',
       body: {
         ...form,
@@ -119,7 +120,7 @@ async function save() {
     bump()
     draft.clear()
     toast.add({ title: 'Hardware diperbarui', color: 'success' })
-    await navigateTo(hardwareAssetPath({ ...asset.value, barcode: form.barcode || asset.value.barcode }, 'preview'))
+    await navigateTo(hardwareAssetPath(saved, 'preview'))
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
     formError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : 'Gagal menyimpan hardware'
@@ -147,7 +148,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-xs text-dimmed">Beranda / Hardware Asset / Edit</p>
+        <p class="text-xs text-dimmed">Beranda / {{ inventoryGroupForCategory(asset.category).label }} / Edit</p>
         <div class="flex flex-wrap items-center gap-2">
           <CopyHeading :value="asset.name" />
           <UBadge v-if="asset.placement === 'repair' || asset.status === 'Perbaikan'" :color="statusColor.Perbaikan" variant="subtle">Perbaikan</UBadge>

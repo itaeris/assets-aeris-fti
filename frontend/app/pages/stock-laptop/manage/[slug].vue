@@ -2,6 +2,7 @@
 import type { Asset, Meta } from '~/types/inventory'
 import type { MediaImage } from '~/types/media'
 import { barcodeFromStockSlug, hardwareAssetPath } from '~/utils/format'
+import { inventoryGroupForCategory, inventoryListPath } from '~/utils/inventory'
 import { companySelectItems, companyValue } from '~/utils/companyBrand'
 
 const route = useRoute()
@@ -79,7 +80,7 @@ async function save() {
   saving.value = true
   formError.value = ''
   try {
-    await apiFetch(`${config.public.apiBase}/assets/${asset.value.id}`, {
+    const saved = await apiFetch<Asset>(`${config.public.apiBase}/assets/${asset.value.id}`, {
       method: 'PUT',
       body: {
         ...form,
@@ -100,7 +101,7 @@ async function save() {
     bump()
     draft.clear()
     toast.add({ title: 'Laptop diperbarui', color: 'success' })
-    await navigateTo(form.assigned_to ? hardwareAssetPath({ ...asset.value, barcode: form.barcode || asset.value.barcode }, 'preview') : '/stock-laptop')
+    await navigateTo(saved.placement === 'stock' ? inventoryListPath(saved) : hardwareAssetPath(saved, 'preview'))
   } catch (err: unknown) {
     const data = (err as { data?: { message?: string, errors?: Record<string, string[]> } }).data
     formError.value = data?.errors ? Object.values(data.errors)[0]?.[0] ?? data.message ?? 'Gagal menyimpan' : (data?.message || 'Gagal menyimpan laptop')
@@ -128,11 +129,11 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-xs text-dimmed">Beranda / Stock Laptop / Edit</p>
+        <p class="text-xs text-dimmed">Beranda / {{ inventoryGroupForCategory(asset.category).label }} / Edit</p>
         <CopyHeading :value="asset.name" />
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
-      <UButton to="/stock-laptop" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
+      <UButton :to="inventoryListPath(asset)" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
     </div>
 
     <UAlert v-if="asset.placement && asset.placement !== 'stock'" color="warning" title="Laptop ini tidak ada di stok" description="Perangkat yang sudah dipakai tidak dikelola dari halaman ini." />
@@ -202,7 +203,7 @@ useSeoMeta({ title: () => asset.value ? `Edit ${asset.value.name} · Space Asset
         <ImagePicker v-model:files="imageFiles" v-model:removed="removedImages" :images="asset.images" />
         <p v-if="formError" class="rounded-lg bg-error/10 px-3 py-2 text-sm text-error sm:col-span-2">{{ formError }}</p>
         <div class="flex justify-end gap-2 sm:col-span-2">
-          <UButton to="/stock-laptop" color="neutral" variant="outline" label="Batal" />
+          <UButton :to="inventoryListPath(asset)" color="neutral" variant="outline" label="Batal" />
           <UButton type="submit" :loading="saving" label="Simpan" />
         </div>
       </form>

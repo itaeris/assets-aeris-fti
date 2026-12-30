@@ -30,7 +30,7 @@ class AssetController extends Controller
 
     public function show(Asset $asset)
     {
-        return new AssetResource($asset->load(['activities', 'images']));
+        return new AssetResource($asset->load(['activities', 'images', 'printLogs.user']));
     }
 
     public function store(AssetRequest $request)

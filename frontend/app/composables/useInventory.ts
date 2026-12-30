@@ -12,8 +12,11 @@ export function useInventory() {
     useState('operations-version', () => 0).value++
   }
 
-  function createAsset() {
+  const createCategory = useState<string | null>('asset-create-category', () => null)
+
+  function createAsset(category?: string) {
     editing.value = null
+    createCategory.value = category ?? null
     formOpen.value = true
   }
 
@@ -26,7 +29,7 @@ export function useInventory() {
     return navigateTo(assetPath(asset))
   }
 
-  return { version, search, formOpen, editing, bump, createAsset, editAsset, showAsset }
+  return { version, search, formOpen, editing, createCategory, bump, createAsset, editAsset, showAsset }
 }
 
 export function useDashboardData() {

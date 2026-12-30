@@ -623,6 +623,39 @@ class OperationsModulesTest extends TestCase
             ->assertJsonPath('processor_type', 'Intel(R) Core(TM) Ultra 7 155H');
     }
 
+    public function test_updating_purchase_date_regenerates_barcode_and_preview_uses_the_new_code(): void
+    {
+        $asset = Asset::factory()->assigned()->create([
+            'name' => 'Lenovo Idepad Slim 5i Oled',
+            'brand' => 'Lenovo',
+            'serial' => 'LENOVO-DATE-001',
+            'barcode' => 'IT-AERIS-LP-20260818',
+            'purchase_date' => '2026-08-18',
+        ]);
+
+        $this->putJson("/api/assets/{$asset->id}", [
+            'name' => 'Lenovo Idepad Slim 5i Oled',
+            'category' => 'Laptop',
+            'brand' => 'Lenovo',
+            'serial' => 'LENOVO-DATE-001',
+            'barcode' => 'IT-AERIS-LP-20260818',
+            'status' => 'Dipakai',
+            'condition' => 'Baik',
+            'department' => 'IT',
+            'assigned_to' => $asset->assigned_to,
+            'location' => 'Headquarter',
+            'purchase_date' => '2026-08-19',
+        ])
+            ->assertOk()
+            ->assertJsonPath('barcode', 'IT-AERIS-LP-20260819');
+
+        $this->getJson('/api/hardware-assets/IT-AERIS-LP-20260818')->assertNotFound();
+        $this->getJson('/api/hardware-assets/IT-AERIS-LP-20260819')
+            ->assertOk()
+            ->assertJsonPath('id', $asset->id)
+            ->assertJsonPath('barcode', 'IT-AERIS-LP-20260819');
+    }
+
     public function test_saving_hardware_without_changing_user_does_not_duplicate_holder_history(): void
     {
         $created = $this->postJson('/api/assets', [

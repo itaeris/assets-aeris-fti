@@ -59,6 +59,10 @@ export function hardwareAssetPath(asset: { name: string, barcode?: string | null
   return `/hardware-asset/${page}/${encodeURIComponent(stockLaptopSlug(asset))}`
 }
 
+export function inventoryAssetPath(asset: { name: string, barcode?: string | null, code: string, placement?: string | null }, page: 'preview' | 'manage') {
+  return asset.placement === 'stock' ? stockLaptopPath(asset, page) : hardwareAssetPath(asset, page)
+}
+
 export function partStockSlug(part: { name: string, barcode?: string | null, serial?: string | null, code: string }) {
   const name = part.name.trim().replace(/\s+/g, '-')
   return `${name}+${part.barcode || part.serial || part.code}`
@@ -149,6 +153,17 @@ export function formatDate(iso: string | null | undefined) {
     month: 'short',
     year: 'numeric'
   })
+}
+
+export function formatPrintDateTime(iso: string | null | undefined) {
+  if (!iso) return '-'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '-'
+  const weekday = date.toLocaleDateString('id-ID', { weekday: 'long' })
+  const day = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${weekday}, ${day}, ${hours}:${minutes}`
 }
 
 export function relativeDay(iso: string) {

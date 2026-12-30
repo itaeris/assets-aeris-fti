@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Asset } from '~/types/inventory'
 import { assetSpecs, barcodeFromStockSlug, formatDate, formatPrice, hardwareAssetPath, rupiah, statusColor, stockLaptopPath } from '~/utils/format'
+import { inventoryGroupForCategory, inventoryListPath, isComputerCategory } from '~/utils/inventory'
 import { labelQrPayload, printNiimbotLabel, qrPng } from '~/utils/niimbotLabel'
 
 const route = useRoute()
@@ -9,7 +10,7 @@ const toast = useToast()
 const qrSrc = ref('')
 const printing = ref(false)
 
-const { data: asset, status, error } = useApiFetch<Asset>(
+const { data: asset, status, error, refresh } = useApiFetch<Asset>(
   () => `${config.public.apiBase}/hardware-assets/${encodeURIComponent(barcodeFromStockSlug(String(route.params.slug)))}`,
   { lazy: true, server: false, watch: [() => route.params.slug] }
 )
@@ -46,10 +47,16 @@ function printErrorMessage(error: unknown) {
 }
 
 async function printLabel() {
-  if (!qrSrc.value || !labelCode.value || printing.value) return
+  if (!qrSrc.value || !labelCode.value || !asset.value || printing.value) return
   printing.value = true
   try {
-    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value, company: asset.value?.company })
+    await printNiimbotLabel({ qr: qrSrc.value, code: labelCode.value, company: asset.value.company })
+    try {
+      await apiFetch(`${config.public.apiBase}/assets/${asset.value.id}/print-logs`, { method: 'POST' })
+      await refresh()
+    } catch {
+      toast.add({ title: 'Label tercetak, tetapi log gagal disimpan', color: 'warning' })
+    }
     toast.add({ title: 'Label terkirim ke printer', color: 'success' })
   } catch (error) {
     toast.add({ title: printErrorMessage(error), color: 'error' })
@@ -77,7 +84,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
   <div v-else class="space-y-4 sm:space-y-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="text-xs text-dimmed">Beranda / Hardware Asset / Preview</p>
+        <p class="text-xs text-dimmed">Beranda / {{ inventoryGroupForCategory(asset.category).label }} / Preview</p>
         <div class="flex flex-wrap items-center gap-2">
           <CopyHeading :value="asset.name" />
           <UBadge v-if="asset.placement === 'repair' || asset.status === 'Perbaikan'" :color="statusColor.Perbaikan" variant="subtle">Perbaikan</UBadge>
@@ -85,7 +92,7 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <p class="mt-1 font-mono text-sm text-dimmed">{{ asset.code }} · {{ asset.serial }}</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <UButton to="/hardware-asset" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
+        <UButton :to="inventoryListPath(asset)" color="neutral" variant="outline" icon="i-lucide-arrow-left" label="Kembali" />
         <UButton :to="hardwareAssetPath(asset, 'manage')" icon="i-lucide-pencil" label="Edit" />
       </div>
     </div>
@@ -97,13 +104,15 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
         <CopyField label="Merek" :value="asset.brand" />
         <CopyField label="Brand" :value="asset.company_name || 'Aeris'" />
         <CopyField label="Barcode" :value="labelCode" mono />
-        <CopyField label="Prosesor" :value="asset.processor" />
-        <CopyField label="Tipe Prosesor" :value="asset.processor_type" />
-        <CopyField label="GPU" :value="asset.gpu" />
-        <CopyField label="Tipe GPU" :value="asset.gpu_type" />
-        <CopyField label="RAM" :value="asset.ram" />
-        <CopyField label="Storage" :value="asset.storage" />
-        <CopyField label="Spesifikasi" :value="assetSpecs(asset)" />
+        <template v-if="isComputerCategory(asset.category)">
+          <CopyField label="Prosesor" :value="asset.processor" />
+          <CopyField label="Tipe Prosesor" :value="asset.processor_type" />
+          <CopyField label="GPU" :value="asset.gpu" />
+          <CopyField label="Tipe GPU" :value="asset.gpu_type" />
+          <CopyField label="RAM" :value="asset.ram" />
+          <CopyField label="Storage" :value="asset.storage" />
+          <CopyField label="Spesifikasi" :value="assetSpecs(asset)" />
+        </template>
         <CopyField label="Kondisi" :value="asset.condition" />
         <CopyField label="Lokasi" :value="asset.location" />
         <CopyField label="Tanggal Beli" :value="formatDate(asset.purchase_date)" />
@@ -141,6 +150,8 @@ useSeoMeta({ title: () => asset.value ? `Preview ${asset.value.name} · Space As
             <NiimbotLabel :qr="qrSrc" :code="labelCode" :company="asset.company" />
           </div>
         </div>
+
+        <PrintLogList :logs="asset.print_logs" />
       </UCard>
     </div>
   </div>

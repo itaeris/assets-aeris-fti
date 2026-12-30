@@ -58,6 +58,7 @@ class AssetResource extends JsonResource
                 'name' => $image->original_name,
                 'url' => '/assets/'.$this->id.'/images/'.$image->id,
             ])->values()),
+            'print_logs' => $this->whenLoaded('printLogs', fn () => $this->printLogs->take(50)->map(fn ($log) => $log->toLogArray())->values()),
             'assigned_parts' => $this->whenLoaded('assignedParts', fn () => $this->assignedParts->map(fn ($part) => [
                 'id' => $part->id,
                 'code' => $part->code,

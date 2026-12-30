@@ -13,6 +13,7 @@ class StockLaptopController extends Controller
     {
         $filters = $request->query();
         $filters['placement'] = 'stock';
+        $filters['categories'] = ['Laptop', 'PC Desktop'];
 
         return AssetResource::collection($inventory->paginate($filters));
     }
@@ -26,7 +27,7 @@ class StockLaptopController extends Controller
             })
             ->firstOrFail();
 
-        return new AssetResource($asset->load(['activities', 'images']));
+        return new AssetResource($asset->load(['activities', 'images', 'printLogs.user']));
     }
 
     public function destroy(Asset $asset, InventoryService $inventory)

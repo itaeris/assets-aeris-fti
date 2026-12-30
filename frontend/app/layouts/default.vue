@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
-import { appMenus } from '~/utils/menus'
+import { appMenuGroups, appMenus } from '~/utils/menus'
 
 const route = useRoute()
 const { user, logout } = useAuth()
@@ -11,14 +11,43 @@ onMounted(() => {
   loadSettings()
 })
 
-const items = computed<NavigationMenuItem[]>(() => appMenus
-  .filter(item => user.value?.menu_permissions.includes(item.key))
-  .map(item => ({
-    label: item.label,
-    icon: item.icon,
-    to: item.to,
-    active: item.to === '/' ? route.path === '/' : route.path === item.to || route.path.startsWith(`${item.to}/`)
-  })))
+function menuByKey(key: typeof appMenus[number]['key']) {
+  return appMenus.find(item => item.key === key)!
+}
+
+function isMenuActive(to: string) {
+  return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
+}
+
+const items = computed<NavigationMenuItem[]>(() => appMenuGroups.flatMap((group) => {
+  const children = group.items
+    .map(menuByKey)
+    .filter(item => user.value?.menu_permissions.includes(item.key))
+
+  if (!children.length) return []
+
+  if (!group.label || children.length === 1) {
+    const item = children[0]!
+    return [{
+      label: item.label,
+      icon: item.icon,
+      to: item.to,
+      active: isMenuActive(item.to)
+    }]
+  }
+
+  return [{
+    label: group.label,
+    icon: group.icon,
+    defaultOpen: children.some(item => isMenuActive(item.to)),
+    children: children.map(item => ({
+      label: item.label,
+      icon: item.icon,
+      to: item.to,
+      active: isMenuActive(item.to)
+    }))
+  }]
+}))
 
 const profileItems = computed(() => [[
   { label: 'Settings', icon: 'i-lucide-settings', to: '/pengaturan' },
@@ -45,7 +74,7 @@ const profileItems = computed(() => [[
       </template>
 
       <template #default="{ collapsed }">
-        <UNavigationMenu :collapsed="collapsed" :items="items" orientation="vertical" :ui="{ list: 'isolate flex min-w-0 flex-col gap-1.5' }" />
+        <UNavigationMenu :collapsed="collapsed" :items="items" orientation="vertical" popover tooltip :ui="{ list: 'isolate flex min-w-0 flex-col gap-1.5', linkTrailingIcon: 'size-3.5' }" />
       </template>
 
       <template #footer="{ collapsed }">

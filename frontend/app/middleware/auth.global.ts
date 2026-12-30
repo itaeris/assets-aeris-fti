@@ -16,8 +16,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
-  if (to.path.startsWith('/asets/')) {
-    const allowed = ['overview', 'stock-laptop', 'hardware-asset', 'laptop-rental', 'handover-assets', 'repaired-assets']
+  if (to.path.startsWith('/asets/') || to.path.startsWith('/stock-laptop/') || to.path.startsWith('/hardware-asset/')) {
+    const allowed = ['overview', 'laptop-pc', 'monitor', 'printer', 'network', 'server', 'ups', 'proyektor', 'peripheral', 'stock-laptop', 'hardware-asset', 'laptop-rental', 'handover-assets', 'repaired-assets']
     if (!allowed.some(menu => user.value?.menu_permissions.includes(menu as never))) {
       return navigateTo(firstAllowedPath(user.value))
     }

@@ -274,7 +274,7 @@ class OperationsService
         return DB::transaction(function () use ($data) {
             $asset = Asset::query()->lockForUpdate()->findOrFail($data['asset_id']);
 
-            if ($asset->placement !== 'stock') {
+            if ($asset->placement !== 'stock' || ! in_array($asset->category, ['Laptop', 'PC Desktop'], true)) {
                 throw ValidationException::withMessages([
                     'asset_id' => 'Laptop ini tidak tersedia di Stock Laptop.',
                 ]);
